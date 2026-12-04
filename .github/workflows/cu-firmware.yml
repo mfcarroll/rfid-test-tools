@@ -1,0 +1,132 @@
+# Builds a Chameleon Ultra application DFU package from a branch, tag or commit of the firmware fork, the same way the
+# fork's own CI does (its firmware/Dockerfile and firmware/build.sh), and commits it to the cu-builds branch here. The
+# fork keeps its Actions off, and its branches stay as they are.
+#
+# Start a build either way:
+#   - Actions > CU firmware > Run workflow, with the ref (and a name for the zip, if wanted).
+#   - Push a branch named cu-build/<anything>, made from main, whose cu-build.txt holds lines such as
+#       ref=exp/fsk-selftrim-489
+#       name=fsk-selftrim-489
+#     (repo= picks another fork; it defaults to mfcarroll/ChameleonUltra). This is for tools that can push but can't
+#     start a workflow. Delete the branch afterwards.
+#
+# Each build adds ultra/<name>-<commit>-ultra-dfu-app.zip and a .txt beside it (repo, ref, commit, the version the
+# firmware will report, sha256, the run) to the cu-builds branch. Copy a zip from there into a page's firmware/ folder.
+name: CU firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit of the fork to build
+        required: true
+      name:
+        description: Start of the zip's name (default from the ref)
+        required: false
+      repo:
+        description: The fork
+        required: false
+        default: mfcarroll/ChameleonUltra
+  push:
+    branches: ["cu-build/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cu-builds
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v7
+        with:
+          path: request
+          persist-credentials: false
+
+      - name: Check the request
+        id: req
+        env:
+          IN_REF: ${{ inputs.ref }}
+          IN_NAME: ${{ inputs.name }}
+          IN_REPO: ${{ inputs.repo }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            f=request/cu-build.txt
+            [ -f "$f" ] || { echo "::error::cu-build.txt is missing"; exit 1; }
+            IN_REF=$(sed -n 's/^ref=//p' "$f" | head -1 | tr -d '\r')
+            IN_NAME=$(sed -n 's/^name=//p' "$f" | head -1 | tr -d '\r')
+            IN_REPO=$(sed -n 's/^repo=//p' "$f" | head -1 | tr -d '\r')
+          fi
+          repo=${IN_REPO:-mfcarroll/ChameleonUltra}
+          ref=$IN_REF
+          name=$IN_NAME
+          [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::bad repo: $repo"; exit 1; }
+          [[ $ref =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::bad ref: $ref"; exit 1; }
+          if [ -z "$name" ]; then
+            if [[ $ref =~ ^[0-9a-f]{7,40}$ ]]; then name=cu; else name=${ref#exp/}; name=${name//\//-}; fi
+          fi
+          [[ $name =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad name: $name"; exit 1; }
+          { echo "repo=$repo"; echo "ref=$ref"; echo "name=$name"; } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the firmware
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.req.outputs.repo }}
+          ref: ${{ steps.req.outputs.ref }}
+          path: fw
+          fetch-depth: 0 # git describe needs the tags: the firmware reports its version from them
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the builder image from the commit's own firmware/Dockerfile
+        uses: docker/build-push-action@v7
+        with:
+          context: fw/firmware
+          tags: cu-fw-builder:local
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build the firmware
+        run: docker run --rm -v "$PWD/fw:/workdir" -e CURRENT_DEVICE_TYPE=ultra cu-fw-builder:local firmware/build.sh
+
+      - name: Commit the zip to cu-builds
+        env:
+          REPO: ${{ steps.req.outputs.repo }}
+          REF: ${{ steps.req.outputs.ref }}
+          NAME: ${{ steps.req.outputs.name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TOKEN: ${{ github.token }}
+        run: |
+          sudo chown -R "$USER" fw/firmware/objects
+          commit=$(git -C fw rev-parse HEAD)
+          short=${commit:0:8}
+          version=$(git -C fw describe --abbrev=7 --dirty --always --tags --match 'v*.*')
+          zip=$NAME-$short-ultra-dfu-app.zip
+          git init -q out
+          cd out
+          git remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          if git fetch -q --depth 1 origin cu-builds; then git checkout -q -b cu-builds FETCH_HEAD; else git checkout -q --orphan cu-builds; fi
+          mkdir -p ultra
+          cp ../fw/firmware/objects/ultra-dfu-app.zip "ultra/$zip"
+          {
+            echo "repo: $REPO"
+            echo "ref: $REF"
+            echo "commit: $commit"
+            echo "reports: $version"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "sha256: $(sha256sum "ultra/$zip" | cut -d' ' -f1)"
+            echo "run: $RUN_URL"
+          } > "ultra/${zip%.zip}.txt"
+          cat "ultra/${zip%.zip}.txt"
+          git add ultra
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Build $zip ($version)"
+          git push -q origin cu-builds
+          echo "Built **$zip**, reports \`$version\`." >> "$GITHUB_STEP_SUMMARY"
