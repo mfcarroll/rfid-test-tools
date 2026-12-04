@@ -82,6 +82,11 @@ jobs:
           fetch-depth: 0 # git describe needs the tags: the firmware reports its version from them
           persist-credentials: false
 
+      # The firmware's version (and its major and minor numbers, compiled in) comes from the nearest v* tag. The fork
+      # doesn't carry upstream's release tags, so a build from it alone reported v2.2.0-… for a v2.3.0 branch.
+      - name: Fetch upstream's release tags
+        run: git -C fw fetch -q --no-tags https://github.com/RfidResearchGroup/ChameleonUltra '+refs/tags/v*:refs/tags/v*'
+
       - uses: docker/setup-buildx-action@v4
 
       - name: Build the builder image from the commit's own firmware/Dockerfile
