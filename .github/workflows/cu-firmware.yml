@@ -8,7 +8,7 @@
 #       ref=exp/fsk-selftrim-489
 #       name=fsk-selftrim-489
 #     (repo= picks another fork; it defaults to mfcarroll/ChameleonUltra). This is for tools that can push but can't
-#     start a workflow. Delete the branch afterwards.
+#     start a workflow. The workflow deletes the branch when it's done.
 #
 # Each build adds ultra/<name>-<commit>-ultra-dfu-app.zip and a .txt beside it (repo, ref, commit, the version the
 # firmware will report, sha256, the run) to the cu-builds branch. Copy a zip from there into a page's firmware/ folder.
@@ -71,16 +71,25 @@ jobs:
             if [[ $ref =~ ^[0-9a-f]{7,40}$ ]]; then name=cu; else name=${ref#exp/}; name=${name//\//-}; fi
           fi
           [[ $name =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad name: $name"; exit 1; }
-          { echo "repo=$repo"; echo "ref=$ref"; echo "name=$name"; } >> "$GITHUB_OUTPUT"
+          # actions/checkout takes a branch, a tag or a full commit hash. A short hash is checked out after the clone.
+          checkout_ref=$ref
+          if [[ $ref =~ ^[0-9a-f]{7,39}$ ]]; then checkout_ref=; fi
+          { echo "repo=$repo"; echo "ref=$ref"; echo "name=$name"; echo "checkout_ref=$checkout_ref"; } >> "$GITHUB_OUTPUT"
 
       - name: Check out the firmware
         uses: actions/checkout@v7
         with:
           repository: ${{ steps.req.outputs.repo }}
-          ref: ${{ steps.req.outputs.ref }}
+          ref: ${{ steps.req.outputs.checkout_ref }}
           path: fw
-          fetch-depth: 0 # git describe needs the tags: the firmware reports its version from them
+          fetch-depth: 0 # every branch, and the tags git describe needs: the firmware reports its version from them
           persist-credentials: false
+
+      - name: Check out a short commit hash
+        if: steps.req.outputs.checkout_ref == ''
+        env:
+          REF: ${{ steps.req.outputs.ref }}
+        run: git -C fw checkout -q --detach "$REF^{commit}"
 
       # The firmware's version (and its major and minor numbers, compiled in) comes from the nearest v* tag. The fork
       # doesn't carry upstream's release tags, so a build from it alone reported v2.2.0-… for a v2.3.0 branch.
@@ -135,3 +144,10 @@ jobs:
             commit -q -m "Build $zip ($version)"
           git push -q origin cu-builds
           echo "Built **$zip**, reports \`$version\`." >> "$GITHUB_STEP_SUMMARY"
+
+      # A request branch has done its job once the build has run, whether it worked or not: push it again to retry.
+      - name: Delete the request branch
+        if: always() && github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" --delete "$GITHUB_REF_NAME"
