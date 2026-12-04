@@ -54,14 +54,82 @@ export const sleep = (s) =>
     worker.postMessage({ id, ms: Math.max(0, s * 1000) });
   });
 
+// iPhone and iPad browsers, Bluefy among them, are web views that drop a link's download, so the page shows the file
+// instead. iPadOS says it is a Mac, and only its touch screen gives it away.
+const IOS =
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
 export function saveJson(name, data) {
+  const text = JSON.stringify(data, null, 1);
+  if (IOS) return showSaveDialog(name, text);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }),
-  );
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// A dialog with the file's text, for a browser that can't download: Share sends it as a file where the browser can
+// share files, Copy puts the text on the clipboard, and the text box lets a person select it by hand.
+/** @param {string} name @param {string} text */
+function showSaveDialog(name, text) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "savefile";
+  const h3 = document.createElement("h3");
+  h3.textContent = name;
+  const note = document.createElement("p");
+  note.className = "note";
+  note.textContent =
+    "This browser can't download files. Copy the text and paste it into a note, an email or a file named as above.";
+  const box = document.createElement("textarea");
+  Object.assign(box, { readOnly: true, value: text, spellcheck: false });
+  const status = document.createElement("span");
+  status.className = "note";
+  const row = document.createElement("div");
+  row.className = "row gap-top";
+  const button = (label, onclick, primary = false) => {
+    const b = document.createElement("button");
+    Object.assign(b, { type: "button", onclick });
+    if (primary) b.className = "primary";
+    b.textContent = label;
+    return b;
+  };
+  const copy = button(
+    "Copy",
+    async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = "Copied";
+      } catch {
+        box.focus();
+        box.setSelectionRange(0, text.length);
+        status.textContent = document.execCommand("copy")
+          ? "Copied"
+          : "Selected: use Copy in the text menu";
+      }
+    },
+    true,
+  );
+  row.append(copy);
+  const file = new File([text], name, { type: "application/json" });
+  if (navigator.canShare?.({ files: [file] }))
+    row.append(
+      button("Share", () =>
+        navigator.share({ files: [file] }).catch((e) => {
+          if (e.name !== "AbortError") status.textContent = e.message;
+        }),
+      ),
+    );
+  row.append(
+    button("Close", () => dialog.close()),
+    status,
+  );
+  dialog.append(h3, note, box, row);
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+  log(`${name}: shown for copying, since this browser can't download`);
 }
 
 // The Connect step's heading, instructions and button, in the page's <div id="connectcard">. device names what to
