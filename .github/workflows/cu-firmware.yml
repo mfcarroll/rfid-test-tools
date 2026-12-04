@@ -1,5 +1,7 @@
-# Builds a Chameleon Ultra application DFU package from a branch, tag or commit of the firmware fork, the same way the
-# fork's own CI does (its firmware/Dockerfile and firmware/build.sh), and commits it to the cu-builds branch here. The
+# Builds a Chameleon Ultra application DFU package from a branch, tag or commit of the firmware fork with
+# firmware/build.sh, in upstream's published builder image as firmware/docker-compose.yml and the daily scripts use
+# (or, with builder=dockerfile, an image built from the commit's own firmware/Dockerfile, as the fork's CI does), and
+# commits it to the cu-builds branch here. The
 # fork keeps its Actions off, and its branches stay as they are.
 #
 # Start a build either way:
@@ -27,6 +29,12 @@ on:
         description: The fork
         required: false
         default: mfcarroll/ChameleonUltra
+      builder:
+        description: "upstream: upstream's published builder image, as firmware/docker-compose.yml and the daily scripts use. dockerfile: build it from the commit's firmware/Dockerfile, as the fork's CI does"
+        required: false
+        default: upstream
+        type: choice
+        options: [upstream, dockerfile]
   push:
     branches: ["cu-build/**"]
 
@@ -54,6 +62,7 @@ jobs:
           IN_REF: ${{ inputs.ref }}
           IN_NAME: ${{ inputs.name }}
           IN_REPO: ${{ inputs.repo }}
+          IN_BUILDER: ${{ inputs.builder }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             f=request/cu-build.txt
@@ -61,10 +70,13 @@ jobs:
             IN_REF=$(sed -n 's/^ref=//p' "$f" | head -1 | tr -d '\r')
             IN_NAME=$(sed -n 's/^name=//p' "$f" | head -1 | tr -d '\r')
             IN_REPO=$(sed -n 's/^repo=//p' "$f" | head -1 | tr -d '\r')
+            IN_BUILDER=$(sed -n 's/^builder=//p' "$f" | head -1 | tr -d '\r')
           fi
           repo=${IN_REPO:-mfcarroll/ChameleonUltra}
           ref=$IN_REF
           name=$IN_NAME
+          builder=${IN_BUILDER:-upstream}
+          [[ $builder =~ ^(upstream|dockerfile)$ ]] || { echo "::error::bad builder: $builder"; exit 1; }
           [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::bad repo: $repo"; exit 1; }
           [[ $ref =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::bad ref: $ref"; exit 1; }
           if [ -z "$name" ]; then
@@ -74,7 +86,7 @@ jobs:
           # actions/checkout takes a branch, a tag or a full commit hash. A short hash is checked out after the clone.
           checkout_ref=$ref
           if [[ $ref =~ ^[0-9a-f]{7,39}$ ]]; then checkout_ref=; fi
-          { echo "repo=$repo"; echo "ref=$ref"; echo "name=$name"; echo "checkout_ref=$checkout_ref"; } >> "$GITHUB_OUTPUT"
+          { echo "repo=$repo"; echo "ref=$ref"; echo "name=$name"; echo "checkout_ref=$checkout_ref"; echo "builder=$builder"; } >> "$GITHUB_OUTPUT"
 
       - name: Check out the firmware
         uses: actions/checkout@v7
@@ -96,9 +108,19 @@ jobs:
       - name: Fetch upstream's release tags
         run: git -C fw fetch -q --no-tags https://github.com/RfidResearchGroup/ChameleonUltra '+refs/tags/v*:refs/tags/v*'
 
+      - name: Pull upstream's builder image
+        id: upstream
+        if: steps.req.outputs.builder == 'upstream'
+        run: |
+          image=ghcr.io/rfidresearchgroup/chameleonultra-fw-builder:main
+          docker pull -q --platform linux/amd64 "$image"
+          echo "image=$(docker inspect --format '{{index .RepoDigests 0}}' "$image")" >> "$GITHUB_OUTPUT"
+
       - uses: docker/setup-buildx-action@v4
+        if: steps.req.outputs.builder == 'dockerfile'
 
       - name: Build the builder image from the commit's own firmware/Dockerfile
+        if: steps.req.outputs.builder == 'dockerfile'
         uses: docker/build-push-action@v7
         with:
           context: fw/firmware
@@ -108,13 +130,16 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Build the firmware
-        run: docker run --rm -v "$PWD/fw:/workdir" -e CURRENT_DEVICE_TYPE=ultra cu-fw-builder:local firmware/build.sh
+        env:
+          IMAGE: ${{ steps.upstream.outputs.image || 'cu-fw-builder:local' }}
+        run: docker run --rm --platform linux/amd64 -v "$PWD/fw:/workdir" -e CURRENT_DEVICE_TYPE=ultra "$IMAGE" firmware/build.sh
 
       - name: Commit the zip to cu-builds
         env:
           REPO: ${{ steps.req.outputs.repo }}
           REF: ${{ steps.req.outputs.ref }}
           NAME: ${{ steps.req.outputs.name }}
+          BUILDER: ${{ steps.upstream.outputs.image || 'the commit''s firmware/Dockerfile' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TOKEN: ${{ github.token }}
         run: |
@@ -134,6 +159,7 @@ jobs:
             echo "ref: $REF"
             echo "commit: $commit"
             echo "reports: $version"
+            echo "builder: $BUILDER"
             echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "sha256: $(sha256sum "ultra/$zip" | cut -d' ' -f1)"
             echo "run: $RUN_URL"
