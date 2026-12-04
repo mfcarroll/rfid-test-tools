@@ -62,6 +62,16 @@ After changing a page or a script, run `python3 stamp_versions.py` before pushin
 modules and stylesheet with a hash of their contents, so a browser never pairs a new page with old cached files.
 `python3 stamp_versions.py --check` reports any page that is out of date.
 
+## Building firmware here
+
+[`.github/workflows/cu-firmware.yml`](.github/workflows/cu-firmware.yml) builds a Chameleon Ultra application DFU
+package from any branch, tag or commit of the fork, with that commit's own `firmware/Dockerfile` and
+`firmware/build.sh`, as the fork's CI does. It's for builds away from the usual build machine; the fork keeps its own
+Actions off. Start it from Actions > CU firmware > Run workflow, or push a branch `cu-build/<anything>` made from
+`main` with a `cu-build.txt` holding `ref=<branch or commit>` and optionally `name=<start of the zip's name>`. The
+zip and a note of its commit, version and sha256 land in `ultra/` on the `cu-builds` branch. Copy the zip from there
+into a page's `firmware/` folder.
+
 ## Checks
 
 `npm install` once, then `npm test` runs every tool's selftest, type-checks the pages' modules from their JSDoc

@@ -1,0 +1,181 @@
+# Builds a Chameleon Ultra application DFU package from a branch, tag or commit of the firmware fork with
+# firmware/build.sh, in upstream's published builder image as firmware/docker-compose.yml and the daily scripts use
+# (or, with builder=dockerfile, an image built from the commit's own firmware/Dockerfile, as the fork's CI does), and
+# commits it to the cu-builds branch here. The
+# fork keeps its Actions off, and its branches stay as they are.
+#
+# Start a build either way:
+#   - Actions > CU firmware > Run workflow, with the ref (and a name for the zip, if wanted).
+#   - Push a branch named cu-build/<anything>, made from main, whose cu-build.txt holds lines such as
+#       ref=exp/fsk-selftrim-489
+#       name=fsk-selftrim-489
+#     (repo= picks another fork; it defaults to mfcarroll/ChameleonUltra). This is for tools that can push but can't
+#     start a workflow. The workflow deletes the branch when it's done.
+#
+# Each build adds ultra/<name>-<commit>-ultra-dfu-app.zip and a .txt beside it (repo, ref, commit, the version the
+# firmware will report, sha256, the run) to the cu-builds branch. Copy a zip from there into a page's firmware/ folder.
+name: CU firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit of the fork to build
+        required: true
+      name:
+        description: Start of the zip's name (default from the ref)
+        required: false
+      repo:
+        description: The fork
+        required: false
+        default: mfcarroll/ChameleonUltra
+      builder:
+        description: "upstream: upstream's published builder image, as firmware/docker-compose.yml and the daily scripts use. dockerfile: build it from the commit's firmware/Dockerfile, as the fork's CI does"
+        required: false
+        default: upstream
+        type: choice
+        options: [upstream, dockerfile]
+  push:
+    branches: ["cu-build/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cu-builds
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v7
+        with:
+          path: request
+          persist-credentials: false
+
+      - name: Check the request
+        id: req
+        env:
+          IN_REF: ${{ inputs.ref }}
+          IN_NAME: ${{ inputs.name }}
+          IN_REPO: ${{ inputs.repo }}
+          IN_BUILDER: ${{ inputs.builder }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            f=request/cu-build.txt
+            [ -f "$f" ] || { echo "::error::cu-build.txt is missing"; exit 1; }
+            IN_REF=$(sed -n 's/^ref=//p' "$f" | head -1 | tr -d '\r')
+            IN_NAME=$(sed -n 's/^name=//p' "$f" | head -1 | tr -d '\r')
+            IN_REPO=$(sed -n 's/^repo=//p' "$f" | head -1 | tr -d '\r')
+            IN_BUILDER=$(sed -n 's/^builder=//p' "$f" | head -1 | tr -d '\r')
+          fi
+          repo=${IN_REPO:-mfcarroll/ChameleonUltra}
+          ref=$IN_REF
+          name=$IN_NAME
+          builder=${IN_BUILDER:-upstream}
+          [[ $builder =~ ^(upstream|dockerfile)$ ]] || { echo "::error::bad builder: $builder"; exit 1; }
+          [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::bad repo: $repo"; exit 1; }
+          [[ $ref =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::bad ref: $ref"; exit 1; }
+          if [ -z "$name" ]; then
+            if [[ $ref =~ ^[0-9a-f]{7,40}$ ]]; then name=cu; else name=${ref#exp/}; name=${name//\//-}; fi
+          fi
+          [[ $name =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad name: $name"; exit 1; }
+          # actions/checkout takes a branch, a tag or a full commit hash. A short hash is checked out after the clone.
+          checkout_ref=$ref
+          if [[ $ref =~ ^[0-9a-f]{7,39}$ ]]; then checkout_ref=; fi
+          { echo "repo=$repo"; echo "ref=$ref"; echo "name=$name"; echo "checkout_ref=$checkout_ref"; echo "builder=$builder"; } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the firmware
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.req.outputs.repo }}
+          ref: ${{ steps.req.outputs.checkout_ref }}
+          path: fw
+          fetch-depth: 0 # every branch, and the tags git describe needs: the firmware reports its version from them
+          persist-credentials: false
+
+      - name: Check out a short commit hash
+        if: steps.req.outputs.checkout_ref == ''
+        env:
+          REF: ${{ steps.req.outputs.ref }}
+        run: git -C fw checkout -q --detach "$REF^{commit}"
+
+      # The firmware's version (and its major and minor numbers, compiled in) comes from the nearest v* tag. The fork
+      # doesn't carry upstream's release tags, so a build from it alone reported v2.2.0-… for a v2.3.0 branch.
+      - name: Fetch upstream's release tags
+        run: git -C fw fetch -q --no-tags https://github.com/RfidResearchGroup/ChameleonUltra '+refs/tags/v*:refs/tags/v*'
+
+      - name: Pull upstream's builder image
+        id: upstream
+        if: steps.req.outputs.builder == 'upstream'
+        run: |
+          image=ghcr.io/rfidresearchgroup/chameleonultra-fw-builder:main
+          docker pull -q --platform linux/amd64 "$image"
+          echo "image=$(docker inspect --format '{{index .RepoDigests 0}}' "$image")" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+        if: steps.req.outputs.builder == 'dockerfile'
+
+      - name: Build the builder image from the commit's own firmware/Dockerfile
+        if: steps.req.outputs.builder == 'dockerfile'
+        uses: docker/build-push-action@v7
+        with:
+          context: fw/firmware
+          tags: cu-fw-builder:local
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build the firmware
+        env:
+          IMAGE: ${{ steps.upstream.outputs.image || 'cu-fw-builder:local' }}
+        run: docker run --rm --platform linux/amd64 -v "$PWD/fw:/workdir" -e CURRENT_DEVICE_TYPE=ultra "$IMAGE" firmware/build.sh
+
+      - name: Commit the zip to cu-builds
+        env:
+          REPO: ${{ steps.req.outputs.repo }}
+          REF: ${{ steps.req.outputs.ref }}
+          NAME: ${{ steps.req.outputs.name }}
+          BUILDER: ${{ steps.upstream.outputs.image || 'the commit''s firmware/Dockerfile' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TOKEN: ${{ github.token }}
+        run: |
+          sudo chown -R "$USER" fw/firmware/objects
+          commit=$(git -C fw rev-parse HEAD)
+          short=${commit:0:8}
+          version=$(git -C fw describe --abbrev=7 --dirty --always --tags --match 'v*.*')
+          zip=$NAME-$short-ultra-dfu-app.zip
+          git init -q out
+          cd out
+          git remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          if git fetch -q --depth 1 origin cu-builds; then git checkout -q -b cu-builds FETCH_HEAD; else git checkout -q --orphan cu-builds; fi
+          mkdir -p ultra
+          cp ../fw/firmware/objects/ultra-dfu-app.zip "ultra/$zip"
+          {
+            echo "repo: $REPO"
+            echo "ref: $REF"
+            echo "commit: $commit"
+            echo "reports: $version"
+            echo "builder: $BUILDER"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "sha256: $(sha256sum "ultra/$zip" | cut -d' ' -f1)"
+            echo "run: $RUN_URL"
+          } > "ultra/${zip%.zip}.txt"
+          cat "ultra/${zip%.zip}.txt"
+          git add ultra
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Build $zip ($version)"
+          git push -q origin cu-builds
+          echo "Built **$zip**, reports \`$version\`." >> "$GITHUB_STEP_SUMMARY"
+
+      # A request branch has done its job once the build has run, whether it worked or not: push it again to retry.
+      - name: Delete the request branch
+        if: always() && github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" --delete "$GITHUB_REF_NAME" ||
+            echo "::warning::Couldn't delete $GITHUB_REF_NAME. GitHub refuses when the branch changes a workflow file, as before this workflow is on main. Delete it by hand."
