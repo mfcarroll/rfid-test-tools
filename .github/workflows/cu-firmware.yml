@@ -176,4 +176,6 @@ jobs:
         if: always() && github.event_name == 'push'
         env:
           TOKEN: ${{ github.token }}
-        run: git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" --delete "$GITHUB_REF_NAME"
+        run: |
+          git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" --delete "$GITHUB_REF_NAME" ||
+            echo "::warning::Couldn't delete $GITHUB_REF_NAME. GitHub refuses when the branch changes a workflow file, as before this workflow is on main. Delete it by hand."
