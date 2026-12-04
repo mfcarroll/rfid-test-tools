@@ -26,10 +26,10 @@ const page = fskPage({
   presets: X,
   firmware: {
     test: {
-      zip: "firmware/fsk-selftrim-489-0609420c-ultra-dfu-app.zip",
-      name: "test firmware (fsk-selftrim-489 0609420c)",
-      version: "v2.3.0-26-g0609420",
-      time: "2026-10-31T06:49:34Z", // the commit time, in UTC
+      zip: "firmware/fsk-selftrim-489-ec46f01a-ultra-dfu-app.zip",
+      name: "test firmware (fsk-selftrim-489 ec46f01a)",
+      version: "v2.3.0-27-gec46f01",
+      time: "2026-12-04T21:06:16Z", // the commit time, in UTC
     },
     stock: {
       zip: "../common/firmware/stock-v2.3.0-ultra-dfu-app.zip",

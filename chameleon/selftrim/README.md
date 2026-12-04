@@ -37,15 +37,19 @@ reader that restarts its carrier without dropping the field.
 
 ## Firmware
 
-- `firmware/fsk-selftrim-489-0609420c-ultra-dfu-app.zip`: built from
-  [`exp/fsk-selftrim-489`](https://github.com/mfcarroll/ChameleonUltra/tree/exp/fsk-selftrim-489), commit `0609420c`.
-  Reports `v2.3.0-26-g0609420` (2026-10-31 06:49 UTC). It's the Paradox pull request
+- `firmware/fsk-selftrim-489-ec46f01a-ultra-dfu-app.zip`: built from
+  [`exp/fsk-selftrim-489`](https://github.com/mfcarroll/ChameleonUltra/tree/exp/fsk-selftrim-489), commit `ec46f01a`,
+  by this repo's [CU firmware workflow](../../.github/workflows/cu-firmware.yml). Reports `v2.3.0-27-gec46f01`
+  (2026-12-04 21:06 UTC). It is `0609420c` plus one fix: a self-trim slot that hasn't learned a reader yet no longer
+  starts with the trim of the self-trim slot used before it. With that trim, its first search could lock on a false
+  line and miss reads for part of that field. It's the Paradox pull request
   ([#489](https://github.com/RfidResearchGroup/ChameleonUltra/pull/489)) at its current head, plus fixes for answering
   a reader that wakes the CU (from [#514](https://github.com/RfidResearchGroup/ChameleonUltra/pull/514) and
   [#515](https://github.com/RfidResearchGroup/ChameleonUltra/pull/515)), plus the self-trim research code. Since the
   first test build (`f56e572e`), it searches ±3.5 % for the reader instead of ±300 ppm, no longer locks on its own
   signal, and keeps an event log through sleep. It also has the crystal tick counter (command 3125), so the [crystal
   page](../crystal/) can measure the CU's crystal without flashing other firmware.
+- `firmware/fsk-selftrim-489-0609420c-ultra-dfu-app.zip`: the build before, reports `v2.3.0-26-g0609420`.
 - Paradox is tag type 203 in this build, as in #489. The earlier test builds (`f56e572e`, `a843c96c`) used 202, which
   upstream gives to Pyramid. A Paradox slot set up on one of those shows as Pyramid after flashing this build, and
   needs setting up again.
