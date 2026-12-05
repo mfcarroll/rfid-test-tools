@@ -47,9 +47,11 @@ use the [Interactive LF emulation page](../interactive/), which records the exch
 
 ## Firmware
 
-- `firmware/lf-hitag-modes-abde82d1-ultra-dfu-app.zip`: built from
-  [`exp/lf-hitag-modes`](https://github.com/mfcarroll/ChameleonUltra/tree/exp/lf-hitag-modes), commit `abde82d1`.
-  Reports `v2.3.0-91-gabde82d` (2026-11-25 00:44 UTC). A slot left at the firmware's own delay answers at 194 periods,
+- `firmware/lf-hitag-modes-87ae1657-ultra-dfu-app.zip`: built from
+  [`exp/lf-hitag-modes`](https://github.com/mfcarroll/ChameleonUltra/tree/exp/lf-hitag-modes), commit `87ae1657`.
+  Reports `v2.3.0-92-g87ae165` (2026-12-05 17:40 UTC). Over `abde82d1` it fixes a CU that could stay emulating, field
+  light on, after a reader's field woke it on battery: Bluetooth's start-up took the ADC from the Hitag 2 engine. A
+  slot left at the firmware's own delay answers at 194 periods,
   so a CU that resets in the field, which clears the per-slot delays, still answers inside the readers' window. It's the interactive LF engine (a listen-and-respond Hitag 2 tag
   in password mode) plus per-slot answer timing and the research modes. Command 3188 reads and sets the eight slot
   modes and answer delays. It logs every presentation at a reader to flash, which the interactive page reads back, and it starts

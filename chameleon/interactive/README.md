@@ -106,8 +106,10 @@ without reading any secret.
 
 ## Firmware
 
-The page flashes the [Hitag 2 modes](../hitag-modes/) page's build, `abde82d1`. It reports `v2.3.0-91-gabde82d`
-(2026-11-25 00:44 UTC). Over `ae58bfbb` it adds the field gap test's reader command (3195), an answer delay for each
+The page flashes the [Hitag 2 modes](../hitag-modes/) page's build, `87ae1657`. It reports `v2.3.0-92-g87ae165`
+(2026-12-05 17:40 UTC). Over `abde82d1` it fixes a CU that could stay emulating after a reader's field woke it on
+battery (Bluetooth's start-up took the ADC from the Hitag 2 engine), and the log now keeps that wake's presentation.
+Over `ae58bfbb` it adds the field gap test's reader command (3195), an answer delay for each
 slot (set on the Hitag 2 modes page), and a default answer delay of 194 periods instead of 189. The report's timing tables give the answer delay each slot used.
 
 [`exp/lf-hitag-modes`](https://github.com/mfcarroll/ChameleonUltra/tree/exp/lf-hitag-modes): the interactive LF

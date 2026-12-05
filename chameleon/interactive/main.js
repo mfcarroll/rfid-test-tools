@@ -24,10 +24,10 @@ import * as P from "./interactive.js";
 cuConnectCard();
 
 const TEST_FW = {
-  zip: "firmware/lf-hitag-modes-abde82d1-ultra-dfu-app.zip",
-  name: "experimental abde82d1",
-  version: "v2.3.0-91-gabde82d",
-  time: "2026-11-25T00:44:20Z", // the commit time, in UTC
+  zip: "firmware/lf-hitag-modes-87ae1657-ultra-dfu-app.zip",
+  name: "experimental 87ae1657",
+  version: "v2.3.0-92-g87ae165",
+  time: "2026-12-05T17:40:39Z", // the commit time, in UTC
 };
 const STOCK = {
   zip: "../common/firmware/stock-v2.3.0-ultra-dfu-app.zip",
