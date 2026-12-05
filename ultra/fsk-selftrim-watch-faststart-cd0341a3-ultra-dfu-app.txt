@@ -1,0 +1,8 @@
+repo: mfcarroll/ChameleonUltra
+ref: test/fsk-selftrim-watch-faststart
+commit: cd0341a34ea0c66978cb02390412635d9248440a
+reports: v2.3.0-44-gcd0341a
+builder: ghcr.io/rfidresearchgroup/chameleonultra-fw-builder@sha256:830577e65c8df06f3ea2206bd0e847c8eff241f99bb93a250c3c5a70acf3ebfa
+built: 2026-12-05T20:55:29Z
+sha256: a6d2a0079c7202917a98729adb00a2d8ac6a23f25fde29dfe6d70b4f28afe7dc
+run: https://github.com/mfcarroll/rfid-test-tools/actions/runs/47568106541
