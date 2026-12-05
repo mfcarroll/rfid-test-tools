@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CU self-trim fast start</title>
+    <link rel="stylesheet" href="../../common/style.css?v=b061c139f7" />
+  </head>
+  <body>
+    <main id="app" data-state="connect">
+      <a class="back" href="../../">← RFID test tools</a>
+      <h1>
+        Chameleon Ultra self-trim fast start
+        <span class="badge experimental">Experimental</span>
+      </h1>
+      <p class="sub">
+        Test firmware for comparing the pulse test's fast start on and off, on
+        top of self-trim and the field watch. Flash it over Bluetooth, set each
+        slot's mode in Results, then try the slots at a reader.
+      </p>
+
+      <div class="callout caution">
+        <p>
+          <b>Setting up replaces the LF card in each slot it uses.</b> A backup
+          of every slot downloads first, and Backup and restore below puts it
+          back.
+        </p>
+      </div>
+
+      <ol class="steps" aria-label="Progress">
+        <li id="step-connect"><span>1</span>Connect</li>
+        <li id="step-setup"><span>2</span>Set up</li>
+        <li id="step-test"><span>3</span>Test at a reader</li>
+        <li id="step-results"><span>4</span>Results</li>
+      </ol>
+
+      <section class="flow" aria-live="polite">
+        <div class="only-connect">
+          <div id="connectcard"></div>
+        </div>
+
+        <div class="only-ready">
+          <div>
+            <div class="ok small">Connected</div>
+            <div class="title">Chameleon Ultra</div>
+            <div class="note" id="fwinfo">Checking the firmware…</div>
+          </div>
+          <div id="setup">
+            <h2 class="gap-top">Set up the slots</h2>
+            <p class="note">
+              If the card is already in the slots, skip this: Start testing,
+              then Read the results, and set each slot's mode there. Otherwise
+              the page copies one HID Prox, Paradox or ioProx card into four
+              slots: self-trim + exact bits with and without fast start,
+              self-trim + fast start, and stock + fast start. A backup of every
+              slot downloads before anything changes.
+            </p>
+            <div class="row gap-top">
+              <label class="note"
+                >Read a card into
+                <select id="scanslot"></select
+              ></label>
+              <button id="scan">Read a card</button>
+              <span id="scaninfo" class="note"></span>
+            </div>
+            <div class="row gap-top">
+              <label class="note"
+                >Card from
+                <select id="src" disabled>
+                  <option>connect first</option>
+                </select></label
+              >
+            </div>
+            <details class="options">
+              <summary>Choose the slots and modes</summary>
+              <div class="row gap-top">
+                <button id="plan4">Recommended: 4 slots</button>
+                <button id="plan6">6 slots, with stock</button>
+              </div>
+              <div class="tablewrap gap-top">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Use</th>
+                      <th>Slot</th>
+                      <th>Now</th>
+                      <th>Mode</th>
+                    </tr>
+                  </thead>
+                  <tbody id="plan"></tbody>
+                </table>
+              </div>
+              <p class="note">
+                Only the slots' LF side changes. An HF card in the same slot
+                stays. Each slot gets an LF nickname naming its mode, e.g.
+                "Paradox selftrim+x+f" (+f fast start, -w no watch).
+              </p>
+            </details>
+            <div class="row gap-top">
+              <button id="apply" class="primary" disabled>
+                Back up, copy and set modes
+              </button>
+              <button id="toTest">Start testing</button>
+              <span id="planinfo" class="note"></span>
+            </div>
+            <p class="note gap-top">
+              Start testing first checks that the slots all hold the same card,
+              then clears the CU's earlier results and event log. The results
+              then come from the next reader alone. Slots and modes stay as they
+              are.
+            </p>
+          </div>
+        </div>
+
+        <div class="only-run">
+          <h2>Test at a reader</h2>
+          <ol class="note">
+            <li>
+              Unplug the CU and take it to the reader. Start on the first test
+              slot.
+            </li>
+            <li>
+              Slot 1 against slot 2 is the comparison: the same mode, fast start
+              on and off. On first contact with each slot, hold still and note
+              how long it takes to read. Then present it again.
+            </li>
+            <li>
+              Note for each slot whether it read, how quickly, and how close the
+              CU had to be.
+            </li>
+            <li>
+              Test one reader at a time. A self-trim slot learns the reader it
+              meets and starts over at a different one.
+            </li>
+          </ol>
+          <p class="note gap-top">
+            The CU keeps its results while it sleeps. Back here, connect again
+            and read them.
+          </p>
+          <div class="row gap-top">
+            <button id="readResults" class="primary">Read the results</button>
+            <button id="backToSetup">Back to set up</button>
+            <span id="testinfo" class="note"></span>
+          </div>
+        </div>
+
+        <div class="only-done">
+          <h2>Results</h2>
+          <p class="note" id="live"></p>
+          <div class="tablewrap gap-top">
+            <table>
+              <thead>
+                <tr>
+                  <th>Active</th>
+                  <th>Slot</th>
+                  <th>LF card</th>
+                  <th>Mode</th>
+                  <th>Fields seen</th>
+                  <th>Reader vs CU</th>
+                  <th>Measurements</th>
+                </tr>
+              </thead>
+              <tbody id="slots"></tbody>
+            </table>
+          </div>
+          <p class="note" id="farnote" hidden>
+            ⚠ A reader more than 300 ppm from the CU probably isn't crystal
+            controlled. Stock reads such a reader only close in. Self-trim
+            should read it further away.
+          </p>
+          <details class="about">
+            <summary>About these columns</summary>
+            <p class="note">
+              <b>Fields seen</b>: how many times the slot detected a reader's
+              field arriving. A reader that switches its field off and on again
+              quickly can count once, so read it as "the reader was seen".
+              <b>Reader vs CU</b>: the clock difference self-trim measured and
+              corrects for. It stays blank until self-trim learns a reader.
+              <b>Measurements</b>: how many fields the learned value is based
+              on. Changing a slot's mode or the active slot here takes effect at
+              once.
+            </p>
+          </details>
+          <h3 class="gap-top">Self-trim event log</h3>
+          <pre id="evlog" class="dim">Not read yet.</pre>
+          <div class="row gap-top">
+            <button id="copy" class="primary">Copy report</button>
+            <button id="saveReport">Download report</button>
+            <button id="nextReader">Test at another reader</button>
+            <button id="newSetup">Set up a new test</button>
+            <button id="checkSlots">Check the slots' cards</button>
+          </div>
+          <p id="checkinfo" class="note gap-top"></p>
+          <p class="note gap-top">
+            Send the report with your notes on which slots read. It holds no
+            card data: the slot check says only whether each slot holds the same
+            card as the others.
+          </p>
+        </div>
+
+        <div class="not-run aside">
+          <div class="small"><b>Firmware</b></div>
+          <p class="note">
+            The test firmware is the self-trim visit build (self-trim and the
+            field watch) with the pulse test's fast start added behind a mode
+            flag (<a
+              href="https://github.com/mfcarroll/ChameleonUltra/tree/test/fsk-selftrim-watch-faststart"
+              >source</a
+            >). Flashing keeps your slots and saved cards, and clears what
+            self-trim learned. Stock v2.3.0 has no Paradox support. When you're
+            done, flash stock back, or use "Flash a file" for another
+            application DFU package (a .zip).
+          </p>
+          <div id="flash"></div>
+        </div>
+      </section>
+
+      <details class="fold" id="modes">
+        <summary><h2>What the modes do</h2></summary>
+        <ul class="note">
+          <li>
+            <b>stock</b>: works the same as stock firmware. The CU switches a
+            load across its coil, like a real tag. Load switching can't drift
+            against the reader, but the signal is small.
+          </li>
+          <li>
+            <b>self-trim</b>: the CU also drives its coil, for a stronger
+            signal, and matches that drive to the reader's clock. At the start
+            of each field it measures the reader's carrier and trims to it. It
+            finds readers up to about ±3.5 % off, and keeps what it learned per
+            slot through sleep. Each field's first 0.4 s is the measurement and
+            carries no card.
+          </li>
+          <li>
+            <b>new drive only</b>: the stronger drive without the matching, for
+            comparison. Its signal drifts in and out of step with the reader's
+            clock.
+          </li>
+          <li>
+            <b>+ exact bits</b>: stock firmware sends some HID Prox and Paradox
+            bits 4 % short. A Proxmark3 doesn't mind. A stricter reader might.
+            This mode makes every bit the standard length on average.
+          </li>
+          <li>
+            <b>+ fast start</b>: the card's first frame starts about 2.1 ms
+            after the reader's field appears, as a T5577's does, instead of
+            about 0.1 ms. It does not shorten self-trim's measurement.
+          </li>
+          <li>
+            <b>no watch</b>: the CU pauses to check the field between bursts, as
+            stock firmware does. Without this flag it watches the field while it
+            plays and doesn't pause.
+          </li>
+        </ul>
+        <p class="note">
+          At one real HID reader whose clock ran 0.42 % slow, stock read only
+          close in and self-trim read at the edge of the field. If self-trim
+          reads worse than stock at your reader, use stock. Send the report
+          anyway, as that result is also useful.
+        </p>
+      </details>
+
+      <details class="fold" id="backupbox">
+        <summary><h2>Backup and restore</h2></summary>
+        <p class="note">
+          A backup is a file with every slot's LF side: card type, card data,
+          whether it's enabled, its nickname and its mode. Restore puts every
+          slot's LF side back. HF cards are never changed.
+          <b>The file contains your cards' data.</b> Keep it somewhere private.
+          The file lists card types this firmware can't read (Indala, for
+          example), but the page can't restore those card types.
+        </p>
+        <div class="row">
+          <button id="backup" disabled>Download backup</button>
+          <button id="restore" disabled>Restore from file</button>
+          <input
+            id="restorefile"
+            type="file"
+            accept=".json,application/json"
+            hidden
+          />
+          <span id="backupinfo" class="note"></span>
+        </div>
+      </details>
+
+      <details class="fold" id="protocol">
+        <summary><h2>For developers</h2></summary>
+        <ul class="note">
+          <li>
+            Command 3120 sets each slot's mode: 0 stock, 1 drive, 2 self-trim,
+            plus <code>0x04</code> exact bits, <code>0x08</code> no watch and
+            <code>0x10</code> fast start. It also reports the modes, the fields
+            seen and what self-trim learned. <code>0xC1</code> clears the
+            results.
+          </li>
+          <li>
+            Command 3100 at offset <code>0xFFFE</code> reads the self-trim event
+            log: the last 32 events, kept while the CU sleeps. Offset
+            <code>0xFFFC</code> clears it.
+          </li>
+          <li>
+            The page's parsing is in
+            <a href="../common/fsk.js"><code>fsk.js</code></a> and
+            <a href="faststart.js"><code>faststart.js</code></a
+            >. The card data only passes between the CU and the page's memory.
+            The page never shows, logs, stores or sends it, except in a backup
+            file you download.
+          </li>
+        </ul>
+      </details>
+
+      <details class="fold" id="logbox">
+        <summary><h2>Log</h2></summary>
+        <pre id="log"></pre>
+      </details>
+      <footer id="footer"></footer>
+    </main>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "../common/ble.js": "../common/ble.js?v=af8bf6900e",
+          "../common/cu.js": "../common/cu.js?v=293c914aa1",
+          "../common/flash-ui.js": "../common/flash-ui.js?v=755f47e0df",
+          "../common/fsk-page.js": "../common/fsk-page.js?v=5b5c3236d7",
+          "../common/fsk.js": "../common/fsk.js?v=0c2a324d9a",
+          "../common/session.js": "../common/session.js?v=e5868552bf",
+          "../common/slots.js": "../common/slots.js?v=ca14c3948d",
+          "./faststart.js": "./faststart.js?v=f9fd9d9c83",
+          "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
+          "../../common/version.js": "../../common/version.js?v=dc0bc06847"
+        }
+      }
+    </script>
+    <script type="module" src="main.js?v=a361d713fa"></script>
+  </body>
+</html>
