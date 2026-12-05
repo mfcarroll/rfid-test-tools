@@ -1,0 +1,8 @@
+repo: mfcarroll/ChameleonUltra
+ref: fix/lf-emulation-field-watch
+commit: 58e41c3e31129c5df00381ad643608369f77b8af
+reports: v2.3.0-18-g58e41c3
+builder: ghcr.io/rfidresearchgroup/chameleonultra-fw-builder@sha256:830577e65c8df06f3ea2206bd0e847c8eff241f99bb93a250c3c5a70acf3ebfa
+built: 2026-12-05T06:33:43Z
+sha256: a20a6e101bb9786216186f6c678ca8179898113318be1f365975b3d6b741d93d
+run: https://github.com/mfcarroll/rfid-test-tools/actions/runs/47489492409
