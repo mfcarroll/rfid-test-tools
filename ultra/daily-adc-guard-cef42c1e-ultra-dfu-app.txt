@@ -1,0 +1,8 @@
+repo: mfcarroll/ChameleonUltra
+ref: test/daily-adc-guard
+commit: cef42c1eef065375b94dd7ee013b1178c8ddb671
+reports: v2.3.0-19-gcef42c1
+builder: ghcr.io/rfidresearchgroup/chameleonultra-fw-builder@sha256:830577e65c8df06f3ea2206bd0e847c8eff241f99bb93a250c3c5a70acf3ebfa
+built: 2026-12-05T17:41:42Z
+sha256: 099c28dd257fd8215ff8ebf3848a419bbc884a1ffb9092913a043f2ca70e0ec2
+run: https://github.com/mfcarroll/rfid-test-tools/actions/runs/47549242676
