@@ -1,0 +1,8 @@
+repo: mfcarroll/ChameleonUltra
+ref: test/lf-field-watch-wake
+commit: c482c9faca9bf9ac8b61ff772d797dcb52270f09
+reports: v2.3.0-23-gc482c9f
+builder: ghcr.io/rfidresearchgroup/chameleonultra-fw-builder@sha256:830577e65c8df06f3ea2206bd0e847c8eff241f99bb93a250c3c5a70acf3ebfa
+built: 2026-12-05T08:24:15Z
+sha256: 877c0150673800accb513ef07dc281d27fa1c3e3389a748c96980e0641fb5732
+run: https://github.com/mfcarroll/rfid-test-tools/actions/runs/47498842476
