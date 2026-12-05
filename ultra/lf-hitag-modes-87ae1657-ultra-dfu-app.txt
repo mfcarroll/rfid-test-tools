@@ -1,0 +1,8 @@
+repo: mfcarroll/ChameleonUltra
+ref: exp/lf-hitag-modes
+commit: 87ae1657af104ed0397d20e45c01f96c61779f08
+reports: v2.3.0-92-g87ae165
+builder: ghcr.io/rfidresearchgroup/chameleonultra-fw-builder@sha256:830577e65c8df06f3ea2206bd0e847c8eff241f99bb93a250c3c5a70acf3ebfa
+built: 2026-12-05T17:58:48Z
+sha256: ed3b4c3d98238c60fe30689091d53fdee5bc7119f0b4bd65a9046a2e2f243aa8
+run: https://github.com/mfcarroll/rfid-test-tools/actions/runs/47550859628
