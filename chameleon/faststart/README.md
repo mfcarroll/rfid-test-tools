@@ -10,12 +10,12 @@ Bluetooth, or the Bluefy app on an iPhone, over Bluetooth).
 
 ## Firmware
 
-- `firmware/fsk-selftrim-watch-faststart-73f99348-ultra-dfu-app.zip`: built from
+- `firmware/fsk-selftrim-watch-faststart-254ea33b-ultra-dfu-app.zip`: built from
   [`test/fsk-selftrim-watch-faststart`](https://github.com/mfcarroll/ChameleonUltra/tree/test/fsk-selftrim-watch-faststart),
-  commit `73f99348`, by this repo's [CU firmware workflow](../../.github/workflows/cu-firmware.yml). Reports
-  `v2.3.0-45-g73f9934` (2026-12-05 21:07 UTC), sha256 `c3f57b99…`. It is the self-trim visit build `792f35c6`
-  (`exp/fsk-selftrim-489` `ec46f01a` with the field watch) plus two flags. It replaces `cd0341a3`, which had fast
-  start only and behaves as this build with emulate first off.
+  commit `254ea33b`, by this repo's [CU firmware workflow](../../.github/workflows/cu-firmware.yml). Reports
+  `v2.3.0-46-g254ea33` (2026-12-05 21:29 UTC), sha256 `14c25423…`. It is the self-trim visit build `792f35c6`
+  (`exp/fsk-selftrim-489` `ec46f01a` with the field watch) plus two flags. It replaces `73f99348`, whose emulate
+  first could keep playing after the reader left: an emulate-first field now checks the field every 2 s.
 - `../common/firmware/stock-v2.3.0-ultra-dfu-app.zip`: the official v2.3.0 application package, for flashing back.
 
 Flashing keeps slots, saved cards and modes, and clears what self-trim learned.
@@ -32,8 +32,9 @@ A mode is stock, new drive only or self-trim (see the self-trim page), plus four
   self-trim's measurement.
 - **emulate first** (`0x20`, self-trim only): a slot that remembers the reader (for this card type) plays the card at
   its learned trim from the field's start, with no phase measurement, no phase alignment and no 2 s re-measures in that
-  field, as the pulse test's learned-trim slots do. A slot still measures the first time it meets a reader, and in the
-  field after any presentation held 2 s or more (probably not reading, maybe another reader).
+  field, as the pulse test's learned-trim slots do. It pauses for 20 ms every 2 s to check that the field is still
+  there. A slot still measures the first time it meets a reader, and in the field after any presentation held 2 s or
+  more (probably not reading, maybe another reader).
 
 The recommended plan, all self-trim + exact bits: slot 1 with emulate first, slot 2 without (the comparison), slot 3
 with emulate first and fast start, slot 4 with fast start alone. If the card is already in the slots, set each slot's

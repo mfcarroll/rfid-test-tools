@@ -255,7 +255,8 @@
             every field with about 0.3 s of plain tone, measuring the reader,
             even when it already knows the reader. With this flag, a slot that
             knows the reader plays the card from the moment the field appears,
-            at the trim it learned, and doesn't measure in that field. A slot
+            at the trim it learned, and doesn't measure in that field. It pauses
+            for 20 ms every 2 seconds to check the field is still there. A slot
             still measures the first time it meets a reader, and after any
             presentation held 2 seconds or more.
           </li>
@@ -345,6 +346,6 @@
         }
       }
     </script>
-    <script type="module" src="main.js?v=abfcca3486"></script>
+    <script type="module" src="main.js?v=aa6a59ab8c"></script>
   </body>
 </html>
