@@ -138,7 +138,8 @@ export function parseQuick(d) {
         empty: v.getUint16(o + 12),
         lo: v.getUint16(o + 14),
         hi: v.getUint16(o + 16),
-        end: FL_END[d[o + 18]] ?? `end ${d[o + 18]}`,
+        end: FL_END[d[o + 18] & 0x3f] ?? `end ${d[o + 18] & 0x3f}`,
+        pulseSkip: !!(d[o + 18] & 0x40), // feat/lf-fsk-quicktrim: skipped the recheck, as a pulsed reader's
         results: d[o + 19],
       });
     }
@@ -149,6 +150,7 @@ export function parseQuick(d) {
 // One field record as text: what quick learn did, how long the field lasted, what the watch saw and what ended it.
 export function fieldText(f) {
   const q = [];
+  if (f.pulseSkip) q.push("recheck skipped (pulsed reader)");
   if (f.recheckSame) q.push("recheck: same reader");
   if (f.newReader) q.push("recheck: another reader");
   if (f.learned) q.push("learned");
