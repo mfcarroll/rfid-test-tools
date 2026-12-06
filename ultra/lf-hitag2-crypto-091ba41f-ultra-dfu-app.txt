@@ -1,0 +1,8 @@
+repo: mfcarroll/ChameleonUltra
+ref: 091ba41f79a8f65f877c21b2e5531f8f8a745e18
+commit: 091ba41f79a8f65f877c21b2e5531f8f8a745e18
+reports: v2.3.0-95-g091ba41
+builder: ghcr.io/rfidresearchgroup/chameleonultra-fw-builder@sha256:830577e65c8df06f3ea2206bd0e847c8eff241f99bb93a250c3c5a70acf3ebfa
+built: 2026-12-06T05:43:36Z
+sha256: b6ff239a0dacb9abbddef17ea100a07c993027496acf2687137a0f087746997c
+run: https://github.com/mfcarroll/rfid-test-tools/actions/runs/47614382823
