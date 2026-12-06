@@ -11,19 +11,19 @@ Bluetooth, or the Bluefy app on an iPhone, over Bluetooth).
 
 ## Firmware
 
-- `firmware/fsk-selftrim-watch-faststart-5a4ced87-ultra-dfu-app.zip`: built from
+- `firmware/fsk-selftrim-watch-faststart-a1f3ff3b-ultra-dfu-app.zip`: built from
   [`test/fsk-selftrim-watch-faststart`](https://github.com/mfcarroll/ChameleonUltra/tree/test/fsk-selftrim-watch-faststart),
-  commit `5a4ced87`, by this repo's [CU firmware workflow](../../.github/workflows/cu-firmware.yml) (run 47574861730).
-  Reports `v2.3.0-47-g5a4ced8` (2026-12-05 22:05 UTC), sha256 `b00cde28…`. It is the self-trim visit build
-  `792f35c6` (`exp/fsk-selftrim-489` `ec46f01a` with the field watch) plus three flags. It replaces `254ea33b`, which
-  is the same without quick learn.
+  commit `a1f3ff3b`, by this repo's [CU firmware workflow](../../.github/workflows/cu-firmware.yml) (run 47589726494).
+  Reports `v2.3.0-48-ga1f3ff3` (2026-12-06 00:48 UTC), sha256 `a4257897…`. It is the self-trim visit build
+  `792f35c6` (`exp/fsk-selftrim-489` `ec46f01a` with the field watch) plus four flags. It replaces `5a4ced87`, which is
+  the same without the recheck, the field records and the field event fix.
 - `../common/firmware/stock-v2.3.0-ultra-dfu-app.zip`: the official v2.3.0 application package, for flashing back.
 
 Flashing keeps slots, saved cards and modes, and clears what self-trim learned.
 
 ## The modes
 
-A mode is stock, new drive only or self-trim (see the self-trim page), plus five flags:
+A mode is stock, new drive only or self-trim (see the self-trim page), plus six flags:
 
 - **exact bits** (`0x04`): HID Prox and Paradox bits at exactly 50 carrier cycles on average.
 - **no watch** (`0x08`): pause to check the field between bursts, as stock firmware does, instead of watching the field
@@ -42,7 +42,13 @@ A mode is stock, new drive only or self-trim (see the self-trim page), plus five
   plays on the best guess. Every field then plays at that trim, as emulate first's do. Command 3130 reports what each
   slot learned (`0xC1` clears it, as 3120's clear does).
 
-The recommended plan, all self-trim + exact bits: slot 1 quick learn with fast start, slot 2 emulate first with fast
-start (the door's winner, the comparison), slot 3 quick learn alone, slot 4 plain self-trim. If the card is already in
+- **recheck** (`0x80`, with quick learn only): a slot that has learned a reader measures once at every field's start
+  (~45 ms before the card) and plays at the learned trim if the reader is within 50 ppm of it. Further off, another
+  reader: one more result learns it at once, with no 2 s hold (the hold rule is off). 3130 (version 2) counts the
+  rechecks and keeps a record of the last 8 fields: what quick learn did, what the field watch saw, what ended the
+  field.
+
+The recommended plan, all self-trim + exact bits + fast start: slot 1 quick learn with the recheck, slot 2 quick learn
+without it, slot 3 emulate first (the first door's winner), slot 4 plain self-trim (no fast start). If the card is already in
 the slots, set each slot's mode from Results instead: that changes no card. A slot's nickname doesn't follow a mode
 changed there.

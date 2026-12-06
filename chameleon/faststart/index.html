@@ -52,10 +52,10 @@
               If the card is already in the slots, skip this: Start testing,
               then Read the results, and set each slot's mode there. Otherwise
               the page copies one HID Prox, Paradox or ioProx card into four
-              slots, all self-trim + exact bits: quick learn with fast start,
-              emulate first with fast start, quick learn alone, and plain
-              self-trim. A backup of every slot downloads before anything
-              changes.
+              slots, all self-trim + exact bits: quick learn with the recheck,
+              quick learn without it, and emulate first, each with fast start,
+              and plain self-trim. A backup of every slot downloads before
+              anything changes.
             </p>
             <div class="row gap-top">
               <label class="note"
@@ -95,8 +95,8 @@
               <p class="note">
                 Only the slots' LF side changes. An HF card in the same slot
                 stays. Each slot gets an LF nickname naming its mode, e.g.
-                "Paradox selftrim+x+f" (+q quick learn, +e emulate first, +f
-                fast start, -w no watch).
+                "Paradox selftrim+x+f" (+q quick learn, +qr with the recheck, +e
+                emulate first, +f fast start, -w no watch).
               </p>
             </details>
             <div class="row gap-top">
@@ -207,8 +207,8 @@
           <div class="small"><b>Firmware</b></div>
           <p class="note">
             The test firmware is the self-trim visit build (self-trim and the
-            field watch) with three mode flags added, emulate first, quick learn
-            and the pulse test's fast start (<a
+            field watch) with four mode flags added, emulate first, quick learn,
+            its recheck and the pulse test's fast start (<a
               href="https://github.com/mfcarroll/ChameleonUltra/tree/test/fsk-selftrim-watch-faststart"
               >source</a
             >). Flashing keeps your slots and saved cards, and clears what
@@ -272,6 +272,12 @@
             plays the card at its best guess.
           </li>
           <li>
+            <b>+ recheck</b> (with quick learn only): the slot measures the
+            reader once at the start of every field, about 0.05 s before the
+            card. If the reader is a different one (more than 50 ppm away), it
+            relearns at once, with no 2 second hold.
+          </li>
+          <li>
             <b>no watch</b>: the CU pauses to check the field between bursts, as
             stock firmware does. Without this flag it watches the field while it
             plays and doesn't pause.
@@ -314,15 +320,17 @@
           <li>
             Command 3120 sets each slot's mode: 0 stock, 1 drive, 2 self-trim,
             plus <code>0x04</code> exact bits, <code>0x08</code> no watch,
-            <code>0x10</code> fast start, <code>0x20</code> emulate first and
-            <code>0x40</code> quick learn. It also reports the modes, the fields
-            seen and what self-trim learned. <code>0xC1</code> clears the
-            results.
+            <code>0x10</code> fast start, <code>0x20</code> emulate first,
+            <code>0x40</code> quick learn and <code>0x80</code> recheck (with
+            quick learn). It also reports the modes, the fields seen and what
+            self-trim learned. <code>0xC1</code> clears the results.
           </li>
           <li>
             Command 3130 reports what each quick-learn slot learned in 41 ms:
             the reader's frequency against the CU's crystal, the last result and
-            its SNR, and how many measurements found a line.
+            its SNR, how many measurements found a line, the rechecks, and a
+            record of each of the last 8 fields (what quick learn did, what the
+            field watch saw and what ended the field), which the report lists.
             <code>0xC1</code> clears it.
           </li>
           <li>

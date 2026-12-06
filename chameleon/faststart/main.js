@@ -28,10 +28,10 @@ const page = fskPage({
   presets: X,
   firmware: {
     test: {
-      zip: "firmware/fsk-selftrim-watch-faststart-5a4ced87-ultra-dfu-app.zip",
-      name: "test firmware (fsk-selftrim-watch-faststart 5a4ced87)",
-      version: "v2.3.0-47-g5a4ced8",
-      time: "2026-12-05T22:05:10Z", // the commit time, in UTC
+      zip: "firmware/fsk-selftrim-watch-faststart-a1f3ff3b-ultra-dfu-app.zip",
+      name: "test firmware (fsk-selftrim-watch-faststart a1f3ff3b)",
+      version: "v2.3.0-48-ga1f3ff3",
+      time: "2026-12-06T00:48:20Z", // the commit time, in UTC
     },
     stock: {
       zip: "../common/firmware/stock-v2.3.0-ultra-dfu-app.zip",
