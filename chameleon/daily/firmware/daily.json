@@ -1,16 +1,16 @@
 {
- "version": "v2.3.0-181-g559d1bf",
- "commit": "559d1bf9",
- "committed": "2026-11-25T01:36:30Z",
- "published": "2026-11-25T01:53:50Z",
- "zip": "daily-559d1bf9-ultra-dfu-app.zip",
+ "version": "v2.3.0-207-gc6b4fff",
+ "commit": "c6b4fff8",
+ "committed": "2026-12-07T09:44:43Z",
+ "published": "2026-12-07T09:47:52Z",
+ "zip": "daily-c6b4fff8-ultra-dfu-app.zip",
  "upstream": {
   "commit": "6009a5fb",
   "url": "https://github.com/RfidResearchGroup/ChameleonUltra/commit/6009a5fb8adbb92d3efb548eaac9e501bd179801"
  },
  "source": {
-  "commit": "befb146e",
-  "url": "https://github.com/mfcarroll/ChameleonUltra/tree/befb146ec50febc5317125002659e839437aca5f"
+  "commit": "b2970a3d",
+  "url": "https://github.com/mfcarroll/ChameleonUltra/tree/b2970a3dd1c0c863f3b72187c4937b17969944eb"
  },
  "changes": [
   {
@@ -132,6 +132,30 @@
    "pr": 570,
    "url": "https://github.com/RfidResearchGroup/ChameleonUltra/pull/570",
    "state": "open"
+  },
+  {
+   "title": "LF emulation plays without pauses while a field watch sees the reader (PSK1 with self-trim on keeps its pauses). HID Prox and ioProx play on a 16 MHz clock, and each slot can set the antenna drive, exact bit lengths, and quick learn, which matches the card's timing to the reader's clock",
+   "pr": null,
+   "url": null,
+   "state": "not upstreamed yet"
+  },
+  {
+   "title": "Flash storage: a read that fails no longer leaves its record open",
+   "pr": null,
+   "url": null,
+   "state": "not upstreamed yet"
+  },
+  {
+   "title": "HID Prox: a card whose number packs to zero emulates instead of being refused",
+   "pr": null,
+   "url": null,
+   "state": "not upstreamed yet"
+  },
+  {
+   "title": "CLI: HID Prox Check Point cards take card numbers up to 24 bits",
+   "pr": null,
+   "url": null,
+   "state": "not upstreamed yet"
   },
   {
    "title": "PSK1 self-trim starts on for a new or reset CU. A CU with saved settings keeps its own setting",
