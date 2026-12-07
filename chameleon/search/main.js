@@ -30,10 +30,10 @@ import {
 cuConnectCard();
 
 const IDENTIFY = {
-  zip: "firmware/lf-search-aa05875a-ultra-dfu-app.zip",
-  name: "experimental aa05875",
-  version: "v2.3.0-54-gaa05875",
-  time: "2026-11-07T06:29:10Z", // the commit time, in UTC
+  zip: "firmware/lf-search-088dddfe-ultra-dfu-app.zip",
+  name: "experimental 088dddf",
+  version: "v2.3.0-56-g088dddf",
+  time: "2026-12-06T11:34:36Z", // the commit time, in UTC
 };
 const STOCK = {
   zip: "../common/firmware/stock-v2.3.0-ultra-dfu-app.zip",

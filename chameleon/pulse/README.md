@@ -20,8 +20,10 @@ On a Proxmark3 switching its field on for 50 ms and off for 100 ms or more (40 p
 | pulse timing | 40 of 40                     |
 | T5577        | 40 of 40                     |
 
-The current firmware, `v2.3.0-31-gfd981f7` (2026-11-19 07:26 UTC), plays as `2ca24315` did, with a field log added,
-and slots 4 and 5 measure the reader
+The current firmware, `v2.3.0-44-ge5480ba` (2026-12-06 11:34 UTC), plays as `fd981f70` did. It reads a Paradox fob
+with the current decoder of [#489](https://github.com/RfidResearchGroup/ChameleonUltra/pull/489). That decoder reports
+a card only after two frames in a row give the same number. `fd981f70` played as `2ca24315` did, with a field log
+added, and slots 4 and 5 measure the reader
 without the CU playing over the measurement. `2ca24315`, with a Paradox card, on a Proxmark3 switching its field on for 77 ms or 49 ms and off
 for 173 ms (a Paradox door reader's timing):
 
