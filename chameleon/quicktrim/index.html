@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CU quick trim</title>
+    <link rel="stylesheet" href="../../common/style.css?v=b061c139f7" />
+  </head>
+  <body>
+    <main id="app" data-state="connect">
+      <a class="back" href="../../">← RFID test tools</a>
+      <h1>
+        Chameleon Ultra quick trim
+        <span class="badge experimental">Experimental</span>
+      </h1>
+      <p class="sub">
+        Test firmware for HID Prox and Paradox cards that drives the CU's coil
+        for a stronger signal, matched to the reader's clock. The CU learns the
+        reader in its first few fields, then plays the card from the start of
+        every field, including each pulse of a reader that switches its field on
+        and off. Set up the slots, then try each one at a reader.
+      </p>
+
+      <div class="callout caution">
+        <p>
+          <b>Setting up replaces the LF card in each slot it uses.</b> A backup
+          of every slot downloads first, and Backup and restore below puts it
+          back.
+        </p>
+      </div>
+
+      <ol class="steps" aria-label="Progress">
+        <li id="step-connect"><span>1</span>Connect</li>
+        <li id="step-setup"><span>2</span>Set up</li>
+        <li id="step-test"><span>3</span>Test at a reader</li>
+        <li id="step-results"><span>4</span>Results</li>
+      </ol>
+
+      <section class="flow" aria-live="polite">
+        <div class="only-connect">
+          <div id="connectcard"></div>
+        </div>
+
+        <div class="only-ready">
+          <div>
+            <div class="ok small">Connected</div>
+            <div class="title">Chameleon Ultra</div>
+            <div class="note" id="fwinfo">Checking the firmware…</div>
+          </div>
+          <div id="setup">
+            <h2 class="gap-top">Set up the slots</h2>
+            <p class="note">
+              The page copies one HID Prox, Paradox or ioProx card into three
+              slots and sets each slot's mode: slot 1 quick learn, the default,
+              slot 2 the drive with no trim, and slot 3 stock with the same
+              timing as slot 1. The page sets the mode of each slot it uses,
+              whatever another test firmware left there. A backup of every slot
+              downloads before anything changes.
+            </p>
+            <div class="row gap-top">
+              <label class="note"
+                >Read a card into
+                <select id="scanslot"></select
+              ></label>
+              <button id="scan">Read a card</button>
+              <span id="scaninfo" class="note"></span>
+            </div>
+            <div class="row gap-top">
+              <label class="note"
+                >Card from
+                <select id="src" disabled>
+                  <option>connect first</option>
+                </select></label
+              >
+            </div>
+            <details class="options">
+              <summary>Choose the slots and modes</summary>
+              <div class="row gap-top">
+                <button id="plan3">Recommended: 3 slots</button>
+                <button id="plan4">4 slots, with plain stock</button>
+              </div>
+              <div class="tablewrap gap-top">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Use</th>
+                      <th>Slot</th>
+                      <th>Now</th>
+                      <th>Mode</th>
+                    </tr>
+                  </thead>
+                  <tbody id="plan"></tbody>
+                </table>
+              </div>
+              <p class="note">
+                Only the slots' LF side changes. An HF card in the same slot
+                stays. Each slot gets an LF nickname naming its mode, e.g.
+                "Paradox quick+r+x+f" (+r recheck, +x exact bits, +f fast start,
+                -w no watch).
+              </p>
+            </details>
+            <div class="row gap-top">
+              <button id="apply" class="primary" disabled>
+                Back up, copy and set modes
+              </button>
+              <button id="toTest">Start testing</button>
+              <span id="planinfo" class="note"></span>
+            </div>
+            <p class="note gap-top">
+              Start testing first checks that the slots all hold the same card,
+              then clears what the CU learned and recorded. The results then
+              come from the next reader alone. Slots and modes stay as they are.
+            </p>
+          </div>
+        </div>
+
+        <div class="only-run">
+          <h2>Test at a reader</h2>
+          <ol class="note">
+            <li>Unplug the CU and take it to the reader. Start on slot 1.</li>
+            <li>
+              Hold the CU flat on the reader for about 5 seconds, or until the
+              reader answers. The first time, slot 1 spends its first few fields
+              learning the reader. At a reader that pulses its field, that takes
+              about a second. Slot 3 doesn't learn.
+            </li>
+            <li>
+              Take the CU away and wait until its lights go off. Then do the
+              same with each slot, and go round the slots two or three times.
+            </li>
+            <li>
+              Note for each hold the slot, whether the reader answered (or the
+              door opened), and roughly how long it took.
+            </li>
+            <li>
+              Test one reader at a time. Slot 1 learns the reader it meets, and
+              relearns at the next one.
+            </li>
+          </ol>
+          <p class="note gap-top">
+            If the CU's lights stay on after you take it away, note which slot
+            it was on. The CU keeps its results while it sleeps. Back here,
+            connect again and read them.
+          </p>
+          <div class="row gap-top">
+            <button id="readResults" class="primary">Read the results</button>
+            <button id="backToSetup">Back to set up</button>
+            <span id="testinfo" class="note"></span>
+          </div>
+        </div>
+
+        <div class="only-done">
+          <h2>Results</h2>
+          <p class="note" id="live"></p>
+          <div class="tablewrap gap-top">
+            <table>
+              <thead>
+                <tr>
+                  <th>Active</th>
+                  <th>Slot</th>
+                  <th>LF card</th>
+                  <th>Mode</th>
+                  <th>Fields seen</th>
+                  <th>Reader vs CU</th>
+                  <th>Measurements</th>
+                </tr>
+              </thead>
+              <tbody id="slots"></tbody>
+            </table>
+          </div>
+          <p class="note" id="farnote" hidden>
+            ⚠ A reader more than 300 ppm from the CU probably isn't crystal
+            controlled. Stock reads such a reader only close in. Quick learn
+            should read it further away.
+          </p>
+          <details class="about">
+            <summary>About these columns</summary>
+            <p class="note">
+              <b>Fields seen</b>: how many times the slot detected a reader's
+              field arriving. Each pulse of a pulsing reader counts as one.
+              <b>Reader vs CU</b>: the clock difference quick learn measured and
+              corrects for. It stays blank until the slot learns a reader.
+              <b>Measurements</b>: how many measurements found the reader.
+              Changing a slot's mode or the active slot here takes effect at
+              once.
+            </p>
+          </details>
+          <h3 class="gap-top">The last fields</h3>
+          <pre id="fields" class="dim">Not read yet.</pre>
+          <pre id="evlog" hidden></pre>
+          <div class="row gap-top">
+            <button id="copy" class="primary">Copy report</button>
+            <button id="saveReport">Download report</button>
+            <button id="nextReader">Test at another reader</button>
+            <button id="newSetup">Set up a new test</button>
+            <button id="checkSlots">Check the slots' cards</button>
+          </div>
+          <p id="checkinfo" class="note gap-top"></p>
+          <p class="note gap-top">
+            Send the report with your notes on which slots read. It holds no
+            card data: the slot check says only whether each slot holds the same
+            card as the others.
+          </p>
+        </div>
+
+        <div class="not-run aside">
+          <div class="small"><b>Firmware</b></div>
+          <p class="note">
+            The test firmware adds the quick-trim drive to Paradox support (<a
+              href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/489"
+              >PR 489</a
+            >). Flashing keeps your slots and saved cards, and clears what the
+            slots learned. Stock v2.3.0 has no Paradox support. When you're
+            done, flash stock back, or use "Flash a file" for another
+            application DFU package (a .zip).
+          </p>
+          <div id="flash"></div>
+        </div>
+      </section>
+
+      <details class="fold" id="modes">
+        <summary><h2>What the modes do</h2></summary>
+        <ul class="note">
+          <li>
+            <b>stock</b>: the CU switches a load across its coil, like a real
+            tag, as stock firmware does. Load switching can't drift against the
+            reader, but the signal is small.
+          </li>
+          <li>
+            <b>quick learn</b>: the CU drives its coil, for a stronger signal,
+            matched to the reader's clock. Before it first plays the card at a
+            reader, it measures the reader's frequency, about 0.05 s at a time,
+            until two measurements agree. It keeps what it learned per slot
+            through sleep.
+          </li>
+          <li>
+            <b>drive, no trim</b>: the stronger drive without the matching, for
+            comparison. Its signal drifts in and out of step with the reader's
+            clock.
+          </li>
+          <li>
+            <b>+ recheck</b> (quick learn only): the slot measures the reader
+            for 0.02 s at the start of each field before it plays the card. If
+            the reader is a different one, the slot relearns it at once. If a
+            field starts within 2 seconds of the slot's last short field, as a
+            pulsing reader's do, the slot skips the recheck and plays at once.
+          </li>
+          <li>
+            <b>+ exact bits</b>: stock firmware sends some HID Prox and Paradox
+            bits 4 % short. A Proxmark3 doesn't mind. A stricter reader might.
+            This mode makes every bit the standard length on average.
+          </li>
+          <li>
+            <b>+ fast start</b>: the card's first frame starts about 2.1 ms
+            after the reader's field appears, as a T5577's does, instead of
+            about 0.1 ms.
+          </li>
+          <li>
+            <b>no watch</b> (stock only): the CU pauses to check the field
+            between bursts, as stock firmware does. Without this flag it watches
+            the field while it plays and doesn't pause.
+          </li>
+        </ul>
+        <p class="note">
+          If stock reads better than quick learn at your reader, use stock. Send
+          the report anyway, as that result is also useful.
+        </p>
+      </details>
+
+      <details class="fold" id="backupbox">
+        <summary><h2>Backup and restore</h2></summary>
+        <p class="note">
+          A backup is a file with every slot's LF side: card type, card data,
+          whether it's enabled, its nickname and its mode. Restore puts every
+          slot's LF side back. HF cards are never changed.
+          <b>The file contains your cards' data.</b> Keep it somewhere private.
+          The file lists card types this firmware can't read (Indala, for
+          example), but the page can't restore those card types.
+        </p>
+        <div class="row">
+          <button id="backup" disabled>Download backup</button>
+          <button id="restore" disabled>Restore from file</button>
+          <input
+            id="restorefile"
+            type="file"
+            accept=".json,application/json"
+            hidden
+          />
+          <span id="backupinfo" class="note"></span>
+        </div>
+      </details>
+
+      <details class="fold" id="protocol">
+        <summary><h2>For developers</h2></summary>
+        <ul class="note">
+          <li>
+            Command 3120 sets each slot's mode: 0 stock, 1 drive, 2 quick learn,
+            plus <code>0x04</code> exact bits, <code>0x08</code> no watch,
+            <code>0x10</code> fast start and <code>0x80</code> recheck (with
+            quick learn). It accepts <code>0x20</code> and <code>0x40</code>
+            with quick learn, the research builds' flags, which change nothing.
+            <code>0xFF</code> unsets a slot, which then plays its type's
+            default: <code>0xd6</code> for HID Prox and Paradox, stock for
+            ioProx. It also reports the modes and the fields seen.
+            <code>0xC1</code> clears the fields seen and what the slots learned.
+          </li>
+          <li>
+            Command 3130 reports what each quick-learn slot learned: the
+            reader's frequency against the CU's crystal, the last result and its
+            SNR, how many measurements found a line, the rechecks, and a record
+            of each of the last 8 fields (what quick learn did, whether the
+            field skipped the recheck, and what ended the field), which the
+            report lists. <code>0xC1</code> clears it.
+          </li>
+          <li>
+            The page's parsing is in
+            <a href="../common/fsk.js"><code>fsk.js</code></a
+            >,
+            <a href="../faststart/faststart.js"><code>faststart.js</code></a>
+            and <a href="quicktrim.js"><code>quicktrim.js</code></a
+            >. The card data only passes between the CU and the page's memory.
+            The page never shows, logs, stores or sends it, except in a backup
+            file you download.
+          </li>
+        </ul>
+      </details>
+
+      <details class="fold" id="logbox">
+        <summary><h2>Log</h2></summary>
+        <pre id="log"></pre>
+      </details>
+      <footer id="footer"></footer>
+    </main>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "../common/ble.js": "../common/ble.js?v=af8bf6900e",
+          "../common/cu.js": "../common/cu.js?v=293c914aa1",
+          "../common/flash-ui.js": "../common/flash-ui.js?v=755f47e0df",
+          "../common/fsk-page.js": "../common/fsk-page.js?v=5b5c3236d7",
+          "../common/fsk.js": "../common/fsk.js?v=0c2a324d9a",
+          "../common/session.js": "../common/session.js?v=e5868552bf",
+          "../common/slots.js": "../common/slots.js?v=ca14c3948d",
+          "../faststart/faststart.js": "../faststart/faststart.js?v=8a3517ef6f",
+          "./quicktrim.js": "./quicktrim.js?v=065cf27345",
+          "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
+          "../../common/version.js": "../../common/version.js?v=dc0bc06847"
+        }
+      }
+    </script>
+    <script type="module" src="main.js?v=b849bf3cec"></script>
+  </body>
+</html>
