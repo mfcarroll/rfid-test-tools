@@ -16,7 +16,7 @@ placeholders — leave a field blank to use its default, or type over it:
 
 | page | default                                 | holds                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | `12345678`                              | **UID.** Yours to set; set it to your fob's for the reader to see that number. It appears in the safe report, since a reader broadcasts it over the air anyway.                                                                                                                                                                                                                       |
+| 0    | `12345678`                              | **UID.** Yours to set; set it to your fob's for the reader to see that number. It stays on the page and in the private details, never the safe report: the UID identifies your fob.                                                                                                                                                                                                   |
 | 1    | empty (placeholder `4D494B52` / `MIKR`) | **Reader password.** The password the tag expects. It starts empty — the placeholder is the Hitag 2 manufacturer default; blank falls back to it. Set it to the reader's own password to authenticate, or leave it and let a reader's failed attempts reveal it (see below), which fills this field. It stays on the page and in the private details, never the safe report.          |
 | 2    | `22222222`                              | Crypto key, high bytes. Unused in password mode.                                                                                                                                                                                                                                                                                                                                      |
 | 3    | `06` + `AABBCC`                         | **Config + tag password.** The config byte box is read-only, `06` (Hitag 2, password mode) by default; reading a tag shows that tag's real config byte instead, flagged when it isn't `06`. The three bytes after it are what the tag returns once a reader authenticates. The emulation ignores the config byte and always runs password mode, so a non-`06` value is informational. |
@@ -67,9 +67,9 @@ The report splits in two, like the field page:
   during. A line on the reader gives its carrier, pulse width and gap-to-gap times for a 0 and a 1. Timings and counts
   only: none of it shows a command's content. Then per field session: whether a reader's field appeared, whether it sent START_AUTH and the CU
   answered its UID, whether it sent a 32-bit password command (password mode) or a 64-bit command (crypto mode,
-  which this emulation does not support), and how many pages it read. It gives the emulated UID and counts of
-  commands and answers, and, if the reader's password was recovered, says so — without the value. It never gives the
-  content of a command.
+  which this emulation does not support), and how many pages it read. It gives the emulated tag's config byte and
+  counts of commands and answers, and, if the reader's password was recovered, says so — without the value. It never
+  gives the UID, a page or the content of a command.
 - **Private details.** Every command decoded to bits (and, for byte-aligned frames, as hex) and every answer. In
   password mode one of those commands is the reader's password, so these are kept out of the safe report and marked
   not to post. When the password is recovered it is called out here in hex.
@@ -140,4 +140,5 @@ after, so the slot keeps emulating.
 The log's entry format is the comment at the top of `lf_ia_trace.c`: each entry has a header word and a CRC trailer,
 and the page skips an entry that fails its CRC and reports it. The old trace's record is `lf_ia_trace_rec_t`, packed
 and little-endian, 276 to 294 bytes. `node selftest.mjs` checks both parsers, the session grouping, the outcomes and
-tables, and that the safe report never contains a decoded command's bits.
+tables, and that neither safe report (this one and the timing summary) contains the UID, a page, a password or a
+decoded command's bits.

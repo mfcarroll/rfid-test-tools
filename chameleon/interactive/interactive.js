@@ -1415,7 +1415,8 @@ const s3 = (us) => (us / 1e6).toFixed(6);
 
 // ---------------------------------------------------------------- the report
 
-// Safe to share: whether a reader engaged, and how far. No decoded command or answer bits.
+// Safe to share: whether a reader engaged, and how far. Testers paste it into public issues, so it holds no UID, no
+// page data and no decoded command or answer bits. The emulated card's UID is the tester's own fob's.
 export function safeMarkdown(r) {
   const L = [];
   L.push(
@@ -1426,7 +1427,7 @@ export function safeMarkdown(r) {
   if (r.emu) {
     const c = describeConfig(r.emu);
     L.push(
-      `- Emulating: Hitag 2, UID ${uidOf(r.emu)}, config 0x${c.byte.toString(16).padStart(2, "0")} (${c.mode} mode, ${c.coding})`,
+      `- Emulating: Hitag 2, config 0x${c.byte.toString(16).padStart(2, "0")} (${c.mode} mode, ${c.coding})`,
     );
   }
   const c = r.counters;

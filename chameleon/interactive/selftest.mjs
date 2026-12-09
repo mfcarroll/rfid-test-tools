@@ -238,7 +238,10 @@ check(
   priv.includes(PWD),
   "the private details DO contain the reader's password bits",
 );
-check(safe.includes("UID 11223344"), "the safe report names the emulated UID");
+check(
+  !safe.includes("11223344") && safe.includes("config 0x06"),
+  "the safe report gives the config byte and NOT the emulated UID",
+);
 check(
   safe.includes("crypto mode"),
   "the safe report flags the crypto-mode reader",
@@ -1316,6 +1319,131 @@ check(
   check(
     part.unclear === 1 && part.again + part.skipped === 0,
     "a partly decoded answer counts as unclear",
+  );
+}
+
+// ---------------------------------------------------------------- no card value in either safe report
+
+// Testers paste the safe reports into public issues. Build both from one made-up card whose every value is known (UID,
+// reader password, tag password, pages), with a trace that carries the password and the pages over the air, and look
+// for each value in the reports: as hex in either case, with or without separators, and as bits.
+{
+  const PAGES = [
+    "C0FFEE42", // 0: UID
+    "5A17E3B9", // 1: reader password
+    "D3ADB0A7", // 2: crypto key, high bytes
+    "06AB5EC0", // 3: config 0x06 + tag password AB5EC0
+    "F00DFACE",
+    "BADC0DE5",
+    "CAFED00D",
+    "FEEDBEA7",
+  ];
+  const emu = new Uint8Array(
+    PAGES.join("")
+      .match(/../g)
+      .map((x) => parseInt(x, 16)),
+  );
+  const bitsOf = (h) =>
+    [...h].map((c) => parseInt(c, 16).toString(2).padStart(4, "0")).join("");
+  const answer = (h) => "11111" + bitsOf(h); // start of frame, then the page
+  const cmd = (o) =>
+    rec({ boot: 7, session: 1, tReady: 600, tDue: 650, tTx: 650, ...o });
+  // A reader with the wrong password tries twice (so the page recovers it), then one with the right one reads pages.
+  const cardRecs = [
+    cmd({ nBits: 5, bits: "11000", txBits: answer(PAGES[0]), tUs: 1000 }),
+    cmd({ nBits: 32, bits: bitsOf("5A17E3B8"), verdict: 2, tUs: 3000 }),
+    cmd({ nBits: 5, bits: "11000", txBits: answer(PAGES[0]), tUs: 5000 }),
+    cmd({ nBits: 32, bits: bitsOf("5A17E3B8"), verdict: 2, tUs: 7000 }),
+    cmd({ nBits: 5, bits: "11000", txBits: answer(PAGES[0]), tUs: 9000 }),
+    cmd({
+      nBits: 32,
+      bits: bitsOf(PAGES[1]),
+      txBits: answer(PAGES[3]),
+      tUs: 11000,
+    }),
+    ...[4, 5, 6, 7].map((p, i) =>
+      cmd({
+        nBits: 10,
+        bits:
+          "11" +
+          p.toString(2).padStart(3, "0") +
+          "00" +
+          (~p & 7).toString(2).padStart(3, "0"),
+        txBits: answer(PAGES[p]),
+        tUs: 13000 + i * 2000,
+      }),
+    ),
+    rec({ type: P.TR.FIELD_OFF, verdict: 0, boot: 7, session: 1, tUs: 30000 }),
+  ];
+  const cardParsed = P.parseTraceReply(reply(cardRecs, { boot: 7 }));
+  const cardReport = {
+    firmware: "v2.3.0-220-g4fc450b",
+    emu,
+    counters: { sessions: 1, commands: 10, responses: 8, late: 0 },
+    boot: 7,
+    total: cardParsed.recs.length,
+    keep: 8,
+    recs: cardParsed.recs,
+  };
+  const transaction = (nTx, tx, nBits) => ({
+    nTx,
+    tx,
+    cmd: P.exchangeLabel(nTx, tx),
+    powerUpUs: 0,
+    clean: true,
+    nBits,
+    delayUs: 1296,
+    idle: 4300,
+    load: 14300,
+    threshold: 9300,
+    depth: 10000,
+    answered: nBits > 0,
+    nRuns: 0,
+    totalUs: 1152,
+    runs: [],
+  });
+  const exchange = P.buildExchangeRecord(
+    { firmware: "v2.3.0-220-g4fc450b", action: "read", uid: PAGES[0] },
+    [
+      transaction(5, 0x18, 37),
+      transaction(32, parseInt(PAGES[1], 16), 37),
+      ...[4, 5, 6, 7].map((p) =>
+        transaction(10, (3 << 8) | (p << 5) | (~p & 7), 37),
+      ),
+      transaction(12, 0xc0f, 0),
+    ],
+    { total: 0, samples: [] },
+    null,
+  );
+  const values = [...PAGES, "AB5EC0", "5A17E3B8"];
+  const bitValues = [...values.map(bitsOf), ...values.map(answer)];
+  const reports = {
+    "the safe report": P.safeMarkdown(cardReport),
+    "the safe timing summary": P.safeTimingMarkdown(exchange),
+  };
+  check(
+    P.recoverPassword(cardParsed.recs)?.hex === "5A17E3B8" &&
+      reports["the safe report"].includes("Reader password: recovered") &&
+      reports["the safe report"].includes("config 0x06") &&
+      reports["the safe timing summary"].includes("read page 7"),
+    "the card's reports are built from the sample: password recovered, config shown, pages read",
+  );
+  for (const [name, text] of Object.entries(reports)) {
+    const flat = text.replace(/[^0-9a-f]/gi, "").toUpperCase();
+    const leaks = [
+      ...values.filter(
+        (v) => text.toUpperCase().includes(v) || flat.includes(v),
+      ),
+      ...bitValues.filter((b) => text.includes(b)),
+    ];
+    check(
+      leaks.length === 0,
+      `${name} holds no UID, password or page of the card${leaks.length ? `: ${leaks.join(", ")}` : ""}`,
+    );
+  }
+  check(
+    P.privateMarkdown(cardReport).toUpperCase().includes(PAGES.join("")),
+    "the private details still hold the card's pages",
   );
 }
 
