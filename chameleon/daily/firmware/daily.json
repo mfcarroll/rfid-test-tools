@@ -1,16 +1,16 @@
 {
- "version": "v2.3.0-220-g4fc450b",
- "commit": "4fc450b5",
- "committed": "2026-12-09T01:25:05Z",
- "published": "2026-12-09T03:04:03Z",
- "zip": "daily-4fc450b5-ultra-dfu-app.zip",
+ "version": "v2.3.0-228-gc53c2f4",
+ "commit": "c53c2f46",
+ "committed": "2026-12-09T10:32:28Z",
+ "published": "2026-12-09T20:40:02Z",
+ "zip": "daily-c53c2f46-ultra-dfu-app.zip",
  "upstream": {
   "commit": "6009a5fb",
   "url": "https://github.com/RfidResearchGroup/ChameleonUltra/commit/6009a5fb8adbb92d3efb548eaac9e501bd179801"
  },
  "source": {
-  "commit": "4ac72cd7",
-  "url": "https://github.com/mfcarroll/ChameleonUltra/tree/4ac72cd7cfc6287e4c61a92ff1d927d0a34c81a2"
+  "commit": "ec725fe9",
+  "url": "https://github.com/mfcarroll/ChameleonUltra/tree/ec725fe9748c798ab87ce2fedf8174436715dc78"
  },
  "changes": [
   {
@@ -104,7 +104,7 @@
    "state": "open"
   },
   {
-   "title": "Interactive LF emulation: Hitag 2 tags in password mode, answering 194 carrier periods after the reader's command, with a timing mode and answer delay for each slot, and a Hitag 2 reader",
+   "title": "Interactive LF emulation: Hitag 2 tags in password or crypto mode, answering 194 carrier periods after the reader's command, with a timing mode and answer delay for each slot, and a Hitag 2 reader. Readers can write to the emulated tags in both modes",
    "pr": null,
    "url": null,
    "state": "not upstreamed yet"
@@ -156,6 +156,12 @@
    "pr": 578,
    "url": "https://github.com/RfidResearchGroup/ChameleonUltra/pull/578",
    "state": "open"
+  },
+  {
+   "title": "Quick learn plays from the start of every field, also when a field wakes the CU, and measures the reader in a short pause after four frames. A slot that hasn't learned the reader yet plays the stock drive. At a reader that pulses its field for less than about 118 ms, such a slot never learns and keeps the stock drive",
+   "pr": null,
+   "url": null,
+   "state": "not upstreamed yet"
   },
   {
    "title": "PSK1 self-trim starts on for a new or reset CU. A CU with saved settings keeps its own setting",
