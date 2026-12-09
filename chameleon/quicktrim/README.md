@@ -7,8 +7,10 @@ includes each pulse of a reader that switches its field on and off while it wait
 
 ## Firmware
 
-- `firmware/paradox-quicktrim-4fe085c9-ultra-dfu-app.zip`: built from `test/paradox-quicktrim`, commit `4fe085c9`.
-  Reports `v2.3.0-49-g4fe085c` (2026-12-08 03:32 UTC). It is
+- `firmware/paradox-quicktrim-4fe085c9-ultra-dfu-app.zip`: built from
+  [`test/paradox-quicktrim`](https://github.com/mfcarroll/ChameleonUltra/tree/test/paradox-quicktrim), commit
+  [`4fe085c9`](https://github.com/mfcarroll/ChameleonUltra/commit/4fe085c9). Reports `v2.3.0-49-g4fe085c`
+  (2026-12-08 03:32 UTC). It is
   [`feat/lf-fsk-quicktrim`](https://github.com/mfcarroll/ChameleonUltra/tree/feat/lf-fsk-quicktrim) `b10192ae` with
   [PR 489](https://github.com/RfidResearchGroup/ChameleonUltra/pull/489)'s Paradox support merged, and Paradox on the
   same FSK path as HID Prox.
@@ -53,5 +55,4 @@ the drive matters. The 4-slot plan adds plain stock.
 
 The build has no event log (command 3100).
 
-Source: [mfcarroll/ChameleonUltra `feat/lf-fsk-quicktrim`](https://github.com/mfcarroll/ChameleonUltra/tree/feat/lf-fsk-quicktrim)
-and PR 489.
+Source: [mfcarroll/ChameleonUltra `test/paradox-quicktrim`](https://github.com/mfcarroll/ChameleonUltra/tree/test/paradox-quicktrim).
