@@ -92,12 +92,19 @@ export function addLinkChoice(anchor = $("connect")) {
   ]) {
     const o = document.createElement("option");
     Object.assign(o, { value, textContent: text });
+    // If the browser has Web Bluetooth off, the Bluetooth option stays in the list, greyed out, and says so.
+    if (value === "ble" && !hasWebBluetooth())
+      Object.assign(o, {
+        disabled: true,
+        textContent: "over Bluetooth (off in this browser)",
+      });
     select.append(o);
   }
   let saved = null;
   try {
     saved = localStorage.getItem(LINK_KEY);
   } catch {}
+  if (saved === "ble" && !hasWebBluetooth()) saved = null;
   select.value =
     saved ?? (!("serial" in navigator) && hasWebBluetooth() ? "ble" : "usb");
   select.onchange = () => {

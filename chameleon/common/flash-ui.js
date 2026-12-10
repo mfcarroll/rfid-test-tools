@@ -10,7 +10,7 @@
 //   busy():    a reason not to flash now, or null
 //   done(fw):  called after a flash succeeds, with the firmware flashed
 
-import { Flasher, loadFlashLib } from "./cu.js";
+import { Flasher, loadFlashLib, canFlashOverBluetooth } from "./cu.js";
 import { hasWebBluetooth } from "./ble.js";
 import { $, log, hasWebSerial, utcTime } from "../../common/page.js";
 
@@ -143,7 +143,14 @@ export function bindFlashButtons({
   async function start(which) {
     const known = port();
     const ble = useBle(known);
-    if (ble ? !hasWebBluetooth() : !hasWebSerial()) return;
+    if (ble && !canFlashOverBluetooth()) {
+      const msg =
+        "This browser can't flash over Bluetooth. Flash over USB, or use Chrome on a computer or Bluefy on an iPhone.";
+      log(msg);
+      $("flashinfo").textContent = msg;
+      return;
+    }
+    if (!ble && !hasWebSerial()) return;
     const why = busy();
     if (why) return log(why);
     const entry = firmware[which] ?? (which === "file" ? pickFile : null);

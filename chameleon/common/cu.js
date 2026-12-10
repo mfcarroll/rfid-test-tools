@@ -182,23 +182,30 @@ export class SerialCU extends FrameClient {
 const CUJS = "https://cdn.jsdelivr.net/npm/chameleon-ultra.js@0.4.7";
 const DFU_USB = { usbVendorId: 0x1915, usbProductId: 0x521f };
 let lib = null;
+let bleAdapter = null;
 
+// The library's Bluetooth adapter calls BluetoothUUID while its module loads. In a browser with Web Bluetooth off,
+// such as Brave by default, that import throws. loadFlashLib() must leave the adapter out, or USB flashing fails too.
+// loadBleAdapter() loads it for a Bluetooth flash.
 export async function loadFlashLib() {
   if (!lib) {
-    const [core, ws, wb, dz] = await Promise.all([
+    const [core, ws, dz] = await Promise.all([
       import(`${CUJS}/+esm`),
       import(`${CUJS}/plugin/WebserialAdapter/+esm`),
-      import(`${CUJS}/plugin/WebbleAdapter/+esm`),
       import(`${CUJS}/plugin/DfuZip/+esm`),
     ]);
-    lib = {
-      ...core,
-      WebserialAdapter: ws.default,
-      WebbleAdapter: wb.default,
-      DfuZip: dz.default,
-    };
+    lib = { ...core, WebserialAdapter: ws.default, DfuZip: dz.default };
   }
   return lib;
+}
+
+// Whether this browser can flash over Bluetooth: the library's Bluetooth adapter needs BluetoothUUID as well.
+export const canFlashOverBluetooth = () =>
+  "bluetooth" in navigator && typeof BluetoothUUID !== "undefined";
+
+async function loadBleAdapter() {
+  bleAdapter ??= (await import(`${CUJS}/plugin/WebbleAdapter/+esm`)).default;
+  return bleAdapter;
 }
 
 // known is a SerialPort or a BluetoothDevice the page already has.
@@ -249,9 +256,8 @@ export class Flasher {
   async start(known) {
     const L = await loadFlashLib();
     this.ultra = new L.ChameleonUltra();
-    await this.ultra.use(
-      this.ble ? new L.WebbleAdapter() : new L.WebserialAdapter(),
-    );
+    const Adapter = this.ble ? await loadBleAdapter() : L.WebserialAdapter;
+    await this.ultra.use(new Adapter());
     await connectTo(this.ultra, known); // with nothing known, the picker needs the person's click
     const ab = this.fw.data ?? (await (await fetch(this.fw.zip)).arrayBuffer());
     const zip = new L.DfuZip(L.Buffer.fromView(new Uint8Array(ab)));
