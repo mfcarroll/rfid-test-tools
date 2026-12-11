@@ -25,7 +25,19 @@ Live at https://mfcarroll.github.io/rfid-test-tools/chameleon/search/ (Chrome or
   Hitag S tag answers with a header of 1 bits and its 32-bit serial, Manchester-coded at 32 carrier cycles per bit.
   The serial goes in the private details: many Hitag 2 door systems use it as the credential.
 
-Nothing writes to the card or changes the CU's slots. The page puts the CU back in the mode it found it in.
+Nothing writes to the card. The search doesn't change the CU's slots, and puts the CU back in the mode it found it
+in.
+
+## Save to a slot
+
+When the CU's Indala read (3035) returns a frame with the Indala preamble, the report offers to save that frame to a
+slot, for firmware that can emulate Indala and an app that can't load it yet. It runs only when the person presses
+Save to the slot and confirms. It puts the CU in tag mode, makes the slot active, sets its LF type to Indala (300),
+loads the 8-byte frame as read (5026), enables LF, names the slot "Indala" and saves (1009). The slot's HF card stays.
+The frame goes in as read, not rebuilt from the facility code and card number: some cards' parity and checksum bits
+differ from what the Proxmark's encoder writes, and a rebuilt frame would differ from the card. Firmware that reads
+Indala but can't emulate it answers 5026 with "invalid command", and the page says to flash the experimental
+firmware.
 
 The page leaves out the CU's EM4x05 read (3030). If the tag's configuration asks for a login, that read logs in, and
 its downlink doesn't match the Proxmark's. The chip probe's EM4x05 read was checked on air (a Proxmark recorded the

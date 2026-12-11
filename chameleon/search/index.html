@@ -140,6 +140,26 @@
           The download is a JSON file with the report and every raw sample
           captured, for analysis with other tools.
         </p>
+
+        <div id="savebox" hidden>
+          <h2 class="gap-top">Save the card to a slot</h2>
+          <p class="note">
+            The CU read an Indala card. This puts the frame it read into the
+            slot you pick, as the slot's LF card, and makes that slot active. It
+            saves the frame exactly as read, not one rebuilt from the facility
+            code and card number. The slot's HF card stays as it is. The
+            official app doesn't know Indala yet, so it may show the slot as
+            empty or unknown.
+          </p>
+          <div class="row gap-top">
+            <label
+              >Slot
+              <select id="slot"></select>
+            </label>
+            <button id="saveSlot">Save to the slot</button>
+            <span class="note" id="saveinfo"></span>
+          </div>
+        </div>
       </section>
 
       <details class="fold">
@@ -210,14 +230,15 @@
           "../common/cu.js": "../common/cu.js?v=4e04132e0f",
           "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
           "../common/session.js": "../common/session.js?v=e837cc3972",
+          "../common/slots.js": "../common/slots.js?v=ca14c3948d",
           "./framecheck.js": "./framecheck.js?v=41ad185e67",
-          "./identify.js": "./identify.js?v=7ae8c66b46",
+          "./identify.js": "./identify.js?v=802ef10424",
           "./lfdemod.js": "./lfdemod.js?v=5749888947",
           "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
           "../../common/version.js": "../../common/version.js?v=dc0bc06847"
         }
       }
     </script>
-    <script type="module" src="main.js?v=dee00a03f1"></script>
+    <script type="module" src="main.js?v=0d86c98f95"></script>
   </body>
 </html>

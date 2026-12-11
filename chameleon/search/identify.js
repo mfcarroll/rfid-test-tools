@@ -1,6 +1,6 @@
 // Card search page: the CU's read commands, their replies, and the report. No DOM, no Web Serial in here.
 //
-// Every command here only reads. The named scans and the sniff turn the field on and listen. The HF scan is the
+// Every command here only reads, except SLOT_CMD below, which changes the CU's slots. The named scans and the sniff turn the field on and listen. The HF scan is the
 // ISO 14443-A anticollision a phone or door reader also runs. The MIFARE Classic checks ask the card for an
 // authentication nonce and stop there. The chip probe sends one read command (the T55xx read of page 1 block 1 that
 // the Proxmark's `lf search` also sends) and then listens.
@@ -26,6 +26,34 @@ export const CMD = {
   LF_SNIFF: 3031,
   LF_CHIP_PROBE: 3140,
 };
+// The slot commands the Save to a slot step sends, and only when the person asks. They change the CU's slots, not the
+// card. #509's firmware, and the experimental build with it, emulates Indala as tag type 300 and takes the frame with
+// 5026.
+export const SLOT_CMD = {
+  SET_ACTIVE_SLOT: 1003,
+  SET_SLOT_TAG_TYPE: 1004,
+  SET_SLOT_DATA_DEFAULT: 1005,
+  SET_SLOT_ENABLE: 1006,
+  SET_SLOT_TAG_NICK: 1007,
+  SLOT_DATA_CONFIG_SAVE: 1009,
+  GET_SLOT_INFO: 1019,
+  INDALA_SET_EMU: 5026,
+};
+export const INDALA_TYPE = 300;
+const SENSE_LF = 1;
+export const reqSlot = (slot) => Uint8Array.of(slot);
+export const reqSlotType = (slot, type) =>
+  Uint8Array.of(slot, type >> 8, type & 0xff);
+export const reqEnableLf = (slot) => Uint8Array.of(slot, SENSE_LF, 1);
+export function reqNickLf(slot, name) {
+  const b = new TextEncoder().encode(name).slice(0, 32);
+  const r = new Uint8Array(2 + b.length);
+  r.set([slot, SENSE_LF]);
+  r.set(b, 2);
+  return r;
+}
+export { lfName, parseSlotInfo } from "../common/slots.js";
+
 export const STATUS = {
   HF_TAG_OK: 0x00,
   HF_TAG_NO: 0x01,

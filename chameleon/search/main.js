@@ -45,7 +45,8 @@ let cu = null,
   long = false; // the firmware has long captures and the chip check
 let report = null,
   baseline = null,
-  captures = {};
+  captures = {},
+  indalaFrame = null; // the 8-byte frame the CU's Indala read returned, for Save to a slot
 
 const setState = (state) =>
   showState(state, {
@@ -55,6 +56,7 @@ const setState = (state) =>
 const CONTROLS = [
   "baseline",
   "identify",
+  "saveSlot",
   "reconnect",
   "flashTest",
   "flashStock",
@@ -165,6 +167,7 @@ $("baseline").onclick = () =>
 $("identify").onclick = () =>
   run("search", async () => {
     captures = captures.empty ? { empty: captures.empty } : {};
+    indalaFrame = null;
     const r = {
       firmware,
       baseline: baseline && { level: baseline.level },
@@ -178,7 +181,11 @@ $("identify").onclick = () =>
         for (let tries = 0; tries < 2; tries++) {
           const a = await cu.cmd(s.cmd, s.req, 5);
           if (a.status === X.STATUS.LF_TAG_OK) {
-            r.lf.named.push({ name: s.name, ...s.parse(a.data) });
+            const named = { name: s.name, ...s.parse(a.data) };
+            r.lf.named.push(named);
+            // only a frame with the Indala preamble, which parse() decodes into a facility code
+            if (s.cmd === X.CMD.INDALA_SCAN && "facility" in named.private)
+              indalaFrame = a.data.slice(0, 8);
             log(`${s.name}: read`);
             break;
           }
@@ -272,7 +279,63 @@ $("identify").onclick = () =>
     });
     report = r;
     showReport();
+    await showSave();
     $("identifyinfo").textContent = "done: the report is below";
+  });
+
+// ---------------------------------------------------------------- save to a slot
+
+// Shows the Save to a slot step when the last search read an Indala frame, with the slot list. The default slot is
+// one that already holds an Indala card, else the last slot.
+async function showSave() {
+  $("savebox").hidden = !indalaFrame;
+  $("saveinfo").textContent = "";
+  if (!indalaFrame) return;
+  const slots = X.parseSlotInfo((await cu.ok(X.SLOT_CMD.GET_SLOT_INFO)).data);
+  const keep = $("slot").value;
+  $("slot").innerHTML = slots
+    .map((s, i) => `<option value="${i}">${i + 1}: ${X.lfName(s.lf)}</option>`)
+    .join("");
+  const mine = slots.findIndex((s) => s.lf === X.INDALA_TYPE);
+  $("slot").value = keep || String(mine >= 0 ? mine : slots.length - 1);
+}
+
+$("saveSlot").onclick = () =>
+  run("save to a slot", async () => {
+    if (!indalaFrame) return;
+    const s = Number($("slot").value);
+    const was = $("slot").selectedOptions[0]?.textContent ?? `${s + 1}`;
+    if (
+      !confirm(
+        `Replace the LF card in slot ${was} with the Indala card the CU just read?`,
+      )
+    )
+      return;
+    // Tag mode, so the slot emulates once saved. Make the slot active before setting its type: if it isn't active,
+    // setting its type loads its stored card over the active slot's card in RAM, and the switch away then skips
+    // saving the active slot.
+    await cu.ok(X.CMD.CHANGE_DEVICE_MODE, X.reqMode(false));
+    await cu.ok(X.SLOT_CMD.SET_ACTIVE_SLOT, X.reqSlot(s));
+    await cu.ok(X.SLOT_CMD.SET_SLOT_TAG_TYPE, X.reqSlotType(s, X.INDALA_TYPE));
+    await cu.ok(
+      X.SLOT_CMD.SET_SLOT_DATA_DEFAULT,
+      X.reqSlotType(s, X.INDALA_TYPE),
+    );
+    const r = await cu.cmd(X.SLOT_CMD.INDALA_SET_EMU, indalaFrame);
+    if (r.status === X.STATUS.INVALID_CMD)
+      throw new Error(
+        "this firmware can read Indala but not emulate it: flash the experimental firmware above",
+      );
+    if (r.status !== STATUS_SUCCESS)
+      throw new Error(
+        `setting the frame returned status 0x${r.status.toString(16)}`,
+      );
+    await cu.ok(X.SLOT_CMD.SET_SLOT_ENABLE, X.reqEnableLf(s));
+    await cu.ok(X.SLOT_CMD.SET_SLOT_TAG_NICK, X.reqNickLf(s, "Indala"));
+    await cu.ok(X.SLOT_CMD.SLOT_DATA_CONFIG_SAVE, undefined, 10);
+    log(`slot ${s + 1}: Indala card saved, slot active`);
+    await showSave();
+    $("saveinfo").textContent = `Saved to slot ${s + 1}, which is now active.`;
   });
 
 // ---------------------------------------------------------------- the report
