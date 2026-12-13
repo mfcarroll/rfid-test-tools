@@ -106,6 +106,7 @@
           <li>
             A few items need a reader: a door reader, a Proxmark3 or a Flipper
             Zero. The T5577 items need a blank or rewritable T5577 card or fob.
+            No card of the right type? <a href="#cards">Make a test card</a>.
           </li>
           <li>
             The CLI items need the CLI from the test branch:
@@ -133,6 +134,59 @@ uv run script/chameleon_cli_main.py</pre>
         </p>
       </section>
 
+      <section id="cards">
+        <h2>Making test cards</h2>
+        <p class="note">
+          If a step needs a card type you don't have, make one. A blank T5577
+          card or fob can stand in for every LF card type on this page, and you
+          can rewrite it for the next one. Make up the numbers, and never copy a
+          real card for a test you report.
+        </p>
+        <h3>With a Proxmark3</h3>
+        <p class="note">
+          Put the T5577 on the Proxmark3's LF antenna and write it with one of
+          these, with numbers you make up in place of the ones in brackets:
+        </p>
+        <pre class="cmd">
+lf em 410x clone --id &lt;10 hex digits&gt;
+lf hid clone -w H10301 --fc &lt;fc&gt; --cn &lt;cn&gt;
+lf hid clone -w ind26 --fc &lt;fc&gt; --cn &lt;cn&gt;
+lf io clone --vn 1 --fc &lt;fc&gt; --cn &lt;cn&gt;
+lf jablotron clone --cn &lt;6 hex digits&gt;
+lf paradox clone --fc &lt;fc&gt; --cn &lt;cn&gt;
+lf pyramid clone --fc &lt;fc&gt; --cn &lt;cn&gt;
+lf viking clone --cn &lt;8 hex digits&gt;
+lf indala clone --fc 123 --cn 1337</pre>
+        <p class="note">
+          Check the result with <code>lf search</code>. These commands set no
+          password, so the same T5577 takes the next card. Without a T5577, the
+          Proxmark3 can play the card itself: use <code>sim</code> in place of
+          <code>clone</code> (for example
+          <code>lf hid sim -w H10301 --fc &lt;fc&gt; --cn &lt;cn&gt;</code>),
+          and hold the CU on the Proxmark3's antenna. Press the Proxmark3's
+          button to stop it.
+        </p>
+        <h3>With a Flipper Zero</h3>
+        <p class="note">
+          In 125 kHz RFID, choose Add Manually, pick the card type, enter
+          made-up numbers and save. Open the saved card, choose Write, and hold
+          the T5577 to the back of the Flipper.
+        </p>
+        <h3>With the CU</h3>
+        <p class="note">
+          On the test firmware the CU writes a T5577 too, with no password:
+          <code>lf em 410x write</code>, <code>lf hid prox write</code>,
+          <code>lf ioprox write</code>, <code>lf jablotron write</code>,
+          <code>lf paradox write</code>, <code>lf viking write</code> and
+          <code>lf indala write</code>. That is also the #502 test.
+        </p>
+        <p class="note">
+          None of the items needs a real HF card. The HF checks use the CU's own
+          emulation, except #570, which needs a contactless bank card or a file
+          from <code>emv scan</code>.
+        </p>
+      </section>
+
       <section id="now">
         <h2>1. Needed now</h2>
 
@@ -151,7 +205,8 @@ uv run script/chameleon_cli_main.py</pre>
           <li>
             Read each LF card or fob you have a few times, in the GUI or the CLI
             (<code>lf em 410x read</code>, <code>lf hid prox read</code>,
-            <code>lf viking read</code> and so on).
+            <code>lf viking read</code> and so on). With few cards, add a
+            <a href="#cards">test card</a> or two.
           </li>
           <li>
             If you have two Chameleons, let one emulate an LF card. Read it 10
@@ -183,8 +238,8 @@ uv run script/chameleon_cli_main.py</pre>
             Read a HID Prox, ioProx, Jablotron, Paradox or Pyramid card 20 times
             (<code>lf hid prox read</code>, <code>lf ioprox read</code>,
             <code>lf jablotron read</code>, <code>lf paradox read</code>,
-            <code>lf pyramid read</code>). A T5577 written as one of these works
-            too.
+            <code>lf pyramid read</code>). A <a href="#cards">test card</a> of
+            one of these types works too.
           </li>
           <li>
             If you copy cards with the CU's button, copy one card a few times.
@@ -339,7 +394,10 @@ uv run script/chameleon_cli_main.py</pre>
               >lf hid prox read</code
             >).
           </li>
-          <li>If one of your cards really is IND26, read it too.</li>
+          <li>
+            Read an IND26 card too: a real one, or an IND26
+            <a href="#cards">test card</a>.
+          </li>
         </ol>
         <p class="note">
           <b>Pass:</b> every read shows the card's own format and number, and a
@@ -399,8 +457,8 @@ uv run script/chameleon_cli_main.py</pre>
         </p>
         <ol>
           <li>
-            Read a HID Prox card with a Proxmark3 or Flipper, and note its raw
-            bits for yourself.
+            Read a HID Prox card, or a HID Prox <a href="#cards">test card</a>,
+            with a Proxmark3 or Flipper, and note its raw bits for yourself.
           </li>
           <li>Read the same card into a slot with the CU.</li>
           <li>
@@ -543,8 +601,9 @@ uv run script/chameleon_cli_main.py</pre>
         </p>
         <ol>
           <li>
-            Read an Indala card (<code>lf indala read</code>), or emulate the
-            made-up test card FC 123, card 1337 and read it with a reader.
+            Read an Indala card (<code>lf indala read</code>), or a
+            <a href="#cards">test card</a> of the made-up FC 123, card 1337. Or
+            emulate that card and read it with a reader.
           </li>
           <li>
             Optional: clone it onto a T5577 (<code>lf indala write</code>), and
