@@ -9,11 +9,11 @@ Live at https://mfcarroll.github.io/rfid-test-tools/chameleon/testers/ (Chrome o
 ## The build
 
 [`test/all-open-prs-2026-12-13`](https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-2026-12-13)
-`096c6117` (`v2.3.0-104-g096c611`): upstream `main` `05f62948` and one merge commit per pull request, with conflicts
-in `CHANGELOG.md` and two neighbouring-line conflicts kept from both sides. #509 and #578 are left out, because each
-needs new code to work with #502.
+`9e448794` (`v2.3.0-143-g9e44879`): upstream `main` `05f62948` and one merge commit per pull request. #509 and #578
+each have one more commit after their merge, which gives their T5577 writes #502's password flag. Neither pull request
+has that change yet. Whichever of each pair merges second needs it.
 
-The release [`fw-all-open-prs-096c6117`](https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-096c6117)
+The release [`fw-all-open-prs-9e448794`](https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-9e448794)
 holds the same build and one build per pull request (upstream `main` plus that pull request alone), for the Ultra and
 the Lite, so a tester can tell which pull request a fault comes from.
 

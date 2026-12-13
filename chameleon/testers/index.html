@@ -53,18 +53,18 @@
       <section>
         <h2>Flash it</h2>
         <p class="note">
-          Version <code>v2.3.0-104-g096c611</code> (2026-12-13 19:39 UTC):
+          Version <code>v2.3.0-143-g9e44879</code> (2026-12-13 21:23 UTC):
           upstream <code>main</code> at
           <a
             href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/05f62948"
             >05f62948</a
           >
-          plus 15 of my 17 open pull requests. Source:
+          plus all 17 of my open pull requests. Source:
           <a
             href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-2026-12-13"
             >test/all-open-prs-2026-12-13</a
-          >. #509 and #578 aren't in it, because each conflicts with #502. They
-          have builds of their own (below).
+          >. #509 and #578 each need one small extra commit to work alongside
+          #502. Their items below say what it changes.
         </p>
         <p class="note" id="flashprep"></p>
         <p class="note" id="flashneeds"></p>
@@ -74,19 +74,21 @@
         <div id="flash"></div>
         <p class="note gap-top">
           <b>Chameleon Lite:</b> this page flashes the Ultra only. Download
-          <a href="firmware/all-096c6117-lite-dfu-app.zip">the Lite build</a>,
+          <a href="firmware/all-9e448794-lite-dfu-app.zip">the Lite build</a>,
           then in the Chameleon Ultra GUI open the device's settings, then
           Firmware management, and choose "Flash .zip FW via DFU". Most items
           below need an Ultra, because the Lite has no LF reader.
         </p>
         <p class="note">
-          <b>One pull request at a time:</b>
+          The firmware above has all these PRs combined, to make testing easier.
+          Each PR also has
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-096c6117"
-            >each PR's own build</a
-          >
-          is upstream <code>main</code> plus that PR alone, for the Ultra and
-          the Lite. Flash one with "Flash a file…" under "Other firmware".
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-9e448794"
+            >its own build</a
+          >: upstream <code>main</code> plus that PR alone, for the Ultra and
+          the Lite. Use it if a result doesn't pass, to see whether the fault
+          comes from that PR. Download it, then flash it with "Flash a file…"
+          under "Other firmware" (on a Lite, with the GUI as above).
         </p>
       </section>
 
@@ -134,7 +136,7 @@ uv run script/chameleon_cli_main.py</pre>
       <section id="now">
         <h2>1. Needed now</h2>
 
-        <h3>
+        <h3 id="pr504">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/504"
             >#504</a
           >
@@ -164,7 +166,7 @@ uv run script/chameleon_cli_main.py</pre>
           each Chameleon.
         </p>
 
-        <h3>
+        <h3 id="pr506">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/506"
             >#506</a
           >
@@ -200,7 +202,7 @@ uv run script/chameleon_cli_main.py</pre>
           failed or wrong.
         </p>
 
-        <h3>
+        <h3 id="pr502">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/502"
             >#502</a
           >
@@ -252,7 +254,7 @@ uv run script/chameleon_cli_main.py</pre>
       <section id="reader">
         <h2>2. Reading and emulating LF cards</h2>
 
-        <h3>
+        <h3 id="pr555">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/555"
             >#555</a
           >
@@ -292,7 +294,7 @@ uv run script/chameleon_cli_main.py</pre>
           reads out of tries at each step.
         </p>
 
-        <h3>
+        <h3 id="pr561">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/561"
             >#561</a
           >
@@ -321,7 +323,7 @@ uv run script/chameleon_cli_main.py</pre>
           and reads out of tries on this firmware and on your usual one.
         </p>
 
-        <h3>
+        <h3 id="pr531">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/531"
             >#531</a
           >
@@ -346,7 +348,7 @@ uv run script/chameleon_cli_main.py</pre>
           formats, and reads out of 20.
         </p>
 
-        <h3>
+        <h3 id="pr569">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/569"
             >#569</a
           >
@@ -371,23 +373,29 @@ uv run script/chameleon_cli_main.py</pre>
           the card type.
         </p>
 
-        <h3>
+        <h3 id="pr578">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/578"
             >#578</a
           >
           HID Prox copies guess the format and make wrong copies of ambiguous
-          cards (own build only)
+          cards
         </h3>
         <p class="note">
           The CU kept a HID Prox card as format, facility code and card number,
           and rebuilt the card's bits from them. A card that fits more than one
           format could come out as a different card. The CU now keeps the card's
-          exact bits. This one isn't in the test firmware: flash
-          <code>pr578</code> from
+          exact bits.
+        </p>
+        <p class="note">
+          <b>How the test firmware differs from the PR:</b> one extra commit
+          gives this PR's T5577 writes the no-password default from #502. So a
+          T5577 clone made with the test firmware has no password. Made with the
+          PR's own build, <code>pr578</code> from
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-096c6117"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-9e448794"
             >the PR builds</a
-          >.
+          >, it gets the old default password, as with today's firmware. Reading
+          and emulating are the PR's own code in both.
         </p>
         <ol>
           <li>
@@ -399,10 +407,7 @@ uv run script/chameleon_cli_main.py</pre>
             Read the CU's emulation with the same tool, and compare the raw
             bits.
           </li>
-          <li>
-            Optional: clone the card onto a T5577 and compare that too. This
-            build doesn't have #502, so the clone gets the old default password.
-          </li>
+          <li>Optional: clone the card onto a T5577 and compare that too.</li>
         </ol>
         <p class="note">
           <b>Pass:</b> the raw bits match the original card. <b>Fail:</b> they
@@ -418,7 +423,7 @@ uv run script/chameleon_cli_main.py</pre>
           odd.
         </p>
 
-        <h3>
+        <h3 id="pr554">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/554"
             >#554</a
           >
@@ -445,7 +450,7 @@ uv run script/chameleon_cli_main.py</pre>
           <b>Report:</b> how many days, and anything that failed.
         </p>
 
-        <h3>
+        <h3 id="pr552">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/552"
             >#552</a
           >
@@ -478,7 +483,7 @@ uv run script/chameleon_cli_main.py</pre>
           work together with the rest.
         </p>
 
-        <h3>
+        <h3 id="pr514">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/514"
             >#514</a
           >
@@ -498,7 +503,7 @@ uv run script/chameleon_cli_main.py</pre>
           reader, and a rough time.
         </p>
 
-        <h3>
+        <h3 id="pr515">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/515"
             >#515</a
           >
@@ -518,19 +523,23 @@ uv run script/chameleon_cli_main.py</pre>
           <b>Report:</b> the cards and readers.
         </p>
 
-        <h3>
+        <h3 id="pr509">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/509"
             >#509</a
           >
-          feat(lf): Indala 64-bit read, emulate and T55xx clone (own build only)
+          feat(lf): Indala 64-bit read, emulate and T55xx clone
         </h3>
+        <p class="note">Adds Indala cards: read, emulate and clone.</p>
         <p class="note">
-          Adds Indala cards: read, emulate and clone. This one isn't in the test
-          firmware: flash <code>pr509</code> from
+          <b>How the test firmware differs from the PR:</b> one extra commit
+          gives this PR's T5577 write the no-password default from #502. So a
+          T5577 clone made with the test firmware has no password. Made with the
+          PR's own build, <code>pr509</code> from
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-096c6117"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-9e448794"
             >the PR builds</a
-          >.
+          >, it gets the old default password, as with today's firmware. Reading
+          and emulating are the PR's own code in both.
         </p>
         <ol>
           <li>
@@ -538,8 +547,8 @@ uv run script/chameleon_cli_main.py</pre>
             made-up test card FC 123, card 1337 and read it with a reader.
           </li>
           <li>
-            Optional: clone it onto a T5577. This build doesn't have #502, so
-            the clone gets the old default password.
+            Optional: clone it onto a T5577 (<code>lf indala write</code>), and
+            read the clone.
           </li>
         </ol>
         <p class="note">
@@ -555,7 +564,7 @@ uv run script/chameleon_cli_main.py</pre>
           Each needs the CLI from the test branch (see "Before you start").
         </p>
 
-        <h3>
+        <h3 id="pr562">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/562"
             >#562</a
           >
@@ -575,7 +584,7 @@ uv run script/chameleon_cli_main.py</pre>
           prompt. <b>Fail:</b> it hangs until you press Ctrl-C.
         </p>
 
-        <h3>
+        <h3 id="pr570">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/570"
             >#570</a
           >
@@ -595,7 +604,7 @@ uv run script/chameleon_cli_main.py</pre>
           active. <b>Fail:</b> slot 1 changed, or slot 2 has no card.
         </p>
 
-        <h3>
+        <h3 id="pr577">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/577"
             >#577</a
           >
@@ -614,7 +623,7 @@ uv run script/chameleon_cli_main.py</pre>
           range.
         </p>
 
-        <h3>
+        <h3 id="pr580">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/580"
             >#580</a
           >
@@ -653,6 +662,6 @@ uv run python -c "import sys; sys.path.insert(0, 'script'); import chameleon_com
         }
       }
     </script>
-    <script type="module" src="main.js?v=032245e987"></script>
+    <script type="module" src="main.js?v=6e87e52017"></script>
   </body>
 </html>
