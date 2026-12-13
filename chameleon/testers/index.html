@@ -123,11 +123,7 @@ uv run script/chameleon_cli_main.py</pre>
         </ul>
         <h3>How to report</h3>
         <p class="note">
-          Reply on the pull request's own GitHub page (each item links to it),
-          or post in Discord, in the
-          <a href="https://t.ly/d4_C">RFID Hacking server</a>'s chameleon-ultra
-          channel or on
-          <a href="https://discord.gg/DJ2A4wxncK">GameTec_live's server</a>.
+          Reply on the pull request's own GitHub page: each item links to it.
           Give the firmware version (<code>hw version</code>, or the GUI's
           device page), Ultra or Lite, what you did, and what happened. A pass
           is as useful as a fail.
@@ -139,46 +135,54 @@ uv run script/chameleon_cli_main.py</pre>
         <p class="note">
           If a step needs a card type you don't have, make one. A blank T5577
           card or fob can stand in for every LF card type on this page, and you
-          can rewrite it for the next one. Make up the numbers, and never copy a
-          real card for a test you report.
+          can rewrite it for the next one. The numbers below are made up for
+          testing. Use them as they are, and never copy a real card for a test
+          you report.
         </p>
         <h3>With a Proxmark3</h3>
         <p class="note">
           Put the T5577 on the Proxmark3's LF antenna and write it with one of
-          these, with numbers you make up in place of the ones in brackets:
+          these:
         </p>
         <pre class="cmd">
-lf em 410x clone --id &lt;10 hex digits&gt;
-lf hid clone -w H10301 --fc &lt;fc&gt; --cn &lt;cn&gt;
-lf hid clone -w ind26 --fc &lt;fc&gt; --cn &lt;cn&gt;
-lf io clone --vn 1 --fc &lt;fc&gt; --cn &lt;cn&gt;
-lf jablotron clone --cn &lt;6 hex digits&gt;
-lf paradox clone --fc &lt;fc&gt; --cn &lt;cn&gt;
-lf pyramid clone --fc &lt;fc&gt; --cn &lt;cn&gt;
-lf viking clone --cn &lt;8 hex digits&gt;
+lf em 410x clone --id 0A0B0C0D0E
+lf hid clone -w H10301 --fc 123 --cn 1337
+lf hid clone -w ind26 --fc 123 --cn 1337
+lf io clone --vn 1 --fc 123 --cn 1337
+lf jablotron clone --cn 1A2B3C
+lf paradox clone --fc 123 --cn 1337
+lf pyramid clone --fc 123 --cn 1337
+lf viking clone --cn 1A2B3C4D
 lf indala clone --fc 123 --cn 1337</pre>
         <p class="note">
           Check the result with <code>lf search</code>. These commands set no
           password, so the same T5577 takes the next card. Without a T5577, the
           Proxmark3 can play the card itself: use <code>sim</code> in place of
           <code>clone</code> (for example
-          <code>lf hid sim -w H10301 --fc &lt;fc&gt; --cn &lt;cn&gt;</code>),
-          and hold the CU on the Proxmark3's antenna. Press the Proxmark3's
-          button to stop it.
+          <code>lf hid sim -w H10301 --fc 123 --cn 1337</code>), and hold the CU
+          on the Proxmark3's antenna. Press the Proxmark3's button to stop it.
         </p>
         <h3>With a Flipper Zero</h3>
         <p class="note">
-          In 125 kHz RFID, choose Add Manually, pick the card type, enter
-          made-up numbers and save. Open the saved card, choose Write, and hold
-          the T5577 to the back of the Flipper.
+          In 125 kHz RFID, choose Add Manually, pick the card type, enter the
+          same made-up numbers (facility code 123, card number 1337, or the IDs
+          above) and save. Open the saved card, choose Write, and hold the T5577
+          to the back of the Flipper.
         </p>
         <h3>With the CU</h3>
         <p class="note">
-          On the test firmware the CU writes a T5577 too, with no password:
-          <code>lf em 410x write</code>, <code>lf hid prox write</code>,
-          <code>lf ioprox write</code>, <code>lf jablotron write</code>,
-          <code>lf paradox write</code>, <code>lf viking write</code> and
-          <code>lf indala write</code>. That is also the #502 test.
+          On the test firmware the CU writes a T5577 too, with no password, for
+          example:
+        </p>
+        <pre class="cmd">
+lf em 410x write --id 0A0B0C0D0E
+lf hid prox write -f H10301 --fc 123 --cn 1337
+lf viking write --id 1A2B3C4D
+lf indala write --fc 123 --cn 1337</pre>
+        <p class="note">
+          <code>lf ioprox write</code>, <code>lf jablotron write</code> and
+          <code>lf paradox write</code> work the same way. Add <code>-h</code>
+          to see their options. Writing with the CU is also the #502 test.
         </p>
         <p class="note">
           None of the items needs a real HF card. The HF checks use the CU's own
