@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Test my open CU pull requests</title>
+    <link rel="stylesheet" href="../../common/style.css?v=b061c139f7" />
+  </head>
+  <body>
+    <main id="app" data-state="connect">
+      <a class="back" href="../../">← RFID test tools</a>
+      <h1>Test my open Chameleon Ultra pull requests</h1>
+      <p class="sub">
+        One test firmware with my open pull requests for the Chameleon Ultra,
+        built on the current upstream firmware. The maintainers want reports
+        from people other than me before they merge these. Real cards and
+        readers find problems that my bench misses.
+      </p>
+
+      <div class="callout caution">
+        <p>
+          <b>This is unofficial test firmware.</b> Flashing it keeps your slots
+          and saved cards. To go back, flash stock v2.3.0 from "Other firmware"
+          below, or use "Flash latest FW via DFU" in the Chameleon Ultra GUI.
+          Going back may reset the device settings (animation, buttons,
+          Bluetooth pairing) to their defaults.
+        </p>
+      </div>
+
+      <section>
+        <h2>What to test first</h2>
+        <ol>
+          <li>
+            <a href="#now">Needed now</a>: three fixes the maintainers are
+            reviewing this round. Nobody but me has tested them yet.
+          </li>
+          <li>
+            <a href="#reader">Reading and emulating LF cards</a>: fixes for the
+            next round, also untested by anyone else.
+          </li>
+          <li><a href="#wake">Sleep and wake-up</a>: these need a few days.</li>
+          <li>
+            <a href="#tested">Already tested by others</a>: a quick check that
+            they still work alongside the rest.
+          </li>
+          <li><a href="#cli">Small CLI fixes</a>: about a minute each.</li>
+        </ol>
+        <p class="note">
+          Do as many as you like, in this order. One item is a useful report.
+        </p>
+      </section>
+
+      <section>
+        <h2>Flash it</h2>
+        <p class="note">
+          Version <code>v2.3.0-104-g096c611</code> (2026-12-13 19:39 UTC):
+          upstream <code>main</code> at
+          <a
+            href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/05f62948"
+            >05f62948</a
+          >
+          plus 15 of my 17 open pull requests. Source:
+          <a
+            href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-2026-12-13"
+            >test/all-open-prs-2026-12-13</a
+          >. #509 and #578 aren't in it, because each conflicts with #502. They
+          have builds of their own (below).
+        </p>
+        <p class="note" id="flashprep"></p>
+        <p class="note" id="flashneeds"></p>
+        <div class="row gap-top">
+          <label class="note">Flash the CU <span id="linkat"></span></label>
+        </div>
+        <div id="flash"></div>
+        <p class="note gap-top">
+          <b>Chameleon Lite:</b> this page flashes the Ultra only. Download
+          <a href="firmware/all-096c6117-lite-dfu-app.zip">the Lite build</a>,
+          then in the Chameleon Ultra GUI open the device's settings, then
+          Firmware management, and choose "Flash .zip FW via DFU". Most items
+          below need an Ultra, because the Lite has no LF reader.
+        </p>
+        <p class="note">
+          <b>One pull request at a time:</b>
+          <a
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-096c6117"
+            >each PR's own build</a
+          >
+          is upstream <code>main</code> plus that PR alone, for the Ultra and
+          the Lite. Flash one with "Flash a file…" under "Other firmware".
+        </p>
+      </section>
+
+      <section>
+        <h2>Before you start</h2>
+        <ul>
+          <li>
+            Use made-up cards, or your own cards without posting their numbers.
+            When you report, write "my card" rather than its number.
+          </li>
+          <li>
+            Use spare slots for any step that sets a slot's type or card. Those
+            steps replace what the slot held.
+          </li>
+          <li>
+            A few items need a reader: a door reader, a Proxmark3 or a Flipper
+            Zero. The T5577 items need a blank or rewritable T5577 card or fob.
+          </li>
+          <li>
+            The CLI items need the CLI from the test branch:
+            <pre class="cmd">
+git clone -b test/all-open-prs-2026-12-13 https://github.com/mfcarroll/ChameleonUltra
+cd ChameleonUltra/software
+uv run script/chameleon_cli_main.py</pre>
+          </li>
+          <li>
+            <b>If something fails</b>, flash that PR's own build and try again.
+            If it fails there too, the fault is in that PR. If it works there,
+            two PRs clash. Either way, say which build you used.
+          </li>
+        </ul>
+        <h3>How to report</h3>
+        <p class="note">
+          Reply on the pull request's own GitHub page (each item links to it),
+          or post in Discord, in the
+          <a href="https://t.ly/d4_C">RFID Hacking server</a>'s chameleon-ultra
+          channel or on
+          <a href="https://discord.gg/DJ2A4wxncK">GameTec_live's server</a>.
+          Give the firmware version (<code>hw version</code>, or the GUI's
+          device page), Ultra or Lite, what you did, and what happened. A pass
+          is as useful as a fail.
+        </p>
+      </section>
+
+      <section id="now">
+        <h2>1. Needed now</h2>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/504"
+            >#504</a
+          >
+          fix(lf): hold the crystal (HFXO) in reader mode
+        </h3>
+        <p class="note">
+          In reader mode the CU now drives its 125 kHz field from its crystal,
+          not from a less exact internal clock. It can then read a device that
+          keeps its own time, such as another Chameleon emulating a card.
+        </p>
+        <ol>
+          <li>
+            Read each LF card or fob you have a few times, in the GUI or the CLI
+            (<code>lf em 410x read</code>, <code>lf hid prox read</code>,
+            <code>lf viking read</code> and so on).
+          </li>
+          <li>
+            If you have two Chameleons, let one emulate an LF card. Read it 10
+            times with the one on this firmware.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> each card reads at least as well as on your usual
+          firmware. The other Chameleon's card reads every time. <b>Fail:</b> a
+          card that used to read now fails, or reads as a different number.
+          <b>Report:</b> the card types, reads out of tries, and the firmware on
+          each Chameleon.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/506"
+            >#506</a
+          >
+          fix(lf): pause BLE advertising during LF reader commands
+        </h3>
+        <p class="note">
+          Bluetooth advertising briefly drops the CU's LF field. HID Prox,
+          ioProx, Jablotron, Paradox and Pyramid reads then sometimes fail or
+          give a wrong number. The CU now stops advertising while it reads.
+        </p>
+        <ol>
+          <li>Connect over USB, with nothing connected over Bluetooth.</li>
+          <li>
+            Read a HID Prox, ioProx, Jablotron, Paradox or Pyramid card 20 times
+            (<code>lf hid prox read</code>, <code>lf ioprox read</code>,
+            <code>lf jablotron read</code>, <code>lf paradox read</code>,
+            <code>lf pyramid read</code>). A T5577 written as one of these works
+            too.
+          </li>
+          <li>
+            If you copy cards with the CU's button, copy one card a few times.
+          </li>
+          <li>
+            Afterwards, check that your phone or the GUI still finds the CU over
+            Bluetooth and connects.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> every read gives the same, right number, and Bluetooth
+          works afterwards. <b>Fail:</b> a read gives a different number, many
+          reads fail, or the CU stops showing up over Bluetooth.
+          <b>Report:</b> the card type, and how many of 20 reads were right,
+          failed or wrong.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/502"
+            >#502</a
+          >
+          feat(lf): make T55xx password protection an explicit opt-in
+        </h3>
+        <p class="note">
+          Until now, every T5577 clone the CU wrote got a password, without
+          saying so. Other tools then can't rewrite the tag. Now a clone gets a
+          password only if you ask for one. Since its approval, the fix also
+          covers Paradox clones, so please try a Paradox clone if you can.
+        </p>
+        <ol>
+          <li>
+            Clone a card onto a T5577 the way you usually do: the GUI, the CLI
+            (<code>lf em 410x write</code>, <code>lf hid prox write</code>,
+            <code>lf paradox write</code>, <code>lf clone</code> and the others)
+            or the CU's button.
+          </li>
+          <li>
+            Read the T5577 with the CU, and with a Proxmark3 (<code
+              >lf search</code
+            >) or a Flipper if you have one.
+          </li>
+          <li>Write something else onto the same T5577, with any tool.</li>
+          <li>
+            Optional, with the test branch's CLI: clone with
+            <code>--password</code> and 8 hex digits of your choice. Check that
+            other tools can't rewrite the tag. Then write it again with
+            <code>--current-password</code> and the same digits, and without
+            <code>--password</code>. The tag is then open again.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the clone reads right everywhere and can be rewritten.
+          With <code>--password</code> the tag stays locked until you remove the
+          password. <b>Fail:</b> a clone you made without asking for a password
+          ends up locked. <b>Report:</b> what you cloned with (GUI, CLI or
+          button), the card type, and whether the tag could be rewritten.
+        </p>
+        <p class="note">
+          In the official GUI today, a key you type into the key field isn't set
+          as a password on this firmware. The GUI side is
+          <a href="https://github.com/GameTec-live/ChameleonUltraGUI/pull/1016"
+            >ChameleonUltraGUI #1016</a
+          >.
+        </p>
+      </section>
+
+      <section id="reader">
+        <h2>2. Reading and emulating LF cards</h2>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/555"
+            >#555</a
+          >
+          fix: fewer LF emulation burst gaps, emulation after a mode switch or
+          type change, and slot type changes
+        </h3>
+        <p class="note">
+          While emulating an LF card, the CU pauses less often, so readers catch
+          it more. Emulation also keeps working after a switch to reader mode
+          and back, and after a change of the slot's LF type. Setting another
+          slot's type no longer gives the active slot that slot's card.
+        </p>
+        <ol>
+          <li>
+            Hold the CU, emulating an LF card, to your reader 10 times. Leave it
+            there for a few seconds at least once.
+          </li>
+          <li>
+            Switch to reader mode and back (<code>hw mode -r</code>, then
+            <code>hw mode -e</code>, or the GUI). Hold it to the reader again.
+          </li>
+          <li>
+            Change the active slot's LF type, for example to EM410x with a
+            made-up ID. Hold it to the reader again.
+          </li>
+          <li>
+            With slot 1 active, change the type of a spare slot, here slot 3
+            (<code>hw slot type -s 3 -t EM410X</code>). Hold slot 1 to the
+            reader again.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the reader reads the right card at every step, and slot 1
+          keeps its own card in step 4. <b>Fail:</b> the reader misses the CU
+          more often than on your usual firmware, a step gets no read, or slot 1
+          sends slot 3's card. <b>Report:</b> the reader, the card type, and
+          reads out of tries at each step.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/561"
+            >#561</a
+          >
+          fix(lf): delay the first PSK1 frame after field detection like a tag
+          power-up
+        </h3>
+        <p class="note">
+          A T5577 sends its first PSK frame about 2 ms after the field comes on.
+          When the CU emulates a PSK card, such as IDTECK, it now waits the same
+          time. Some readers need that wait.
+        </p>
+        <ol>
+          <li>
+            Set a slot to IDTECK with a made-up card (<code
+              >lf idteck econfig</code
+            >).
+          </li>
+          <li>
+            Hold it 10 times to a reader that reads IDTECK or other PSK cards,
+            or to a Proxmark3 running <code>lf search</code>.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> it reads every time, or more often than on your usual
+          firmware. <b>Fail:</b> it reads less often. <b>Report:</b> the reader,
+          and reads out of tries on this firmware and on your usual one.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/531"
+            >#531</a
+          >
+          fix(lf): reject IND26 frames when the even parity fails
+        </h3>
+        <p class="note">
+          A HID Prox card read with an error could come back as an IND26 card
+          with another number. The CU now refuses a frame whose parity is wrong.
+        </p>
+        <ol>
+          <li>
+            Read each of your HID Prox cards 20 times (<code
+              >lf hid prox read</code
+            >).
+          </li>
+          <li>If one of your cards really is IND26, read it too.</li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> every read shows the card's own format and number, and a
+          real IND26 card still reads. <b>Fail:</b> a card shows up as IND26
+          when it isn't, or a real IND26 card stops reading. <b>Report:</b> the
+          formats, and reads out of 20.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/569"
+            >#569</a
+          >
+          fix: save a slot's LF data when another slot already holds the same
+          data
+        </h3>
+        <p class="note">
+          If two slots held the same LF card, the second slot could come back
+          empty after a restart.
+        </p>
+        <ol>
+          <li>
+            Put the same made-up LF card into two slots with the app or GUI you
+            normally use.
+          </li>
+          <li>Restart the CU: let it sleep and wake it, or unplug it.</li>
+          <li>Look at both slots.</li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> both slots still hold the card. <b>Fail:</b> one slot
+          shows an empty card (all zeros). <b>Report:</b> the app you used and
+          the card type.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/578"
+            >#578</a
+          >
+          HID Prox copies guess the format and make wrong copies of ambiguous
+          cards (own build only)
+        </h3>
+        <p class="note">
+          The CU kept a HID Prox card as format, facility code and card number,
+          and rebuilt the card's bits from them. A card that fits more than one
+          format could come out as a different card. The CU now keeps the card's
+          exact bits. This one isn't in the test firmware: flash
+          <code>pr578</code> from
+          <a
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-096c6117"
+            >the PR builds</a
+          >.
+        </p>
+        <ol>
+          <li>
+            Read a HID Prox card with a Proxmark3 or Flipper, and note its raw
+            bits for yourself.
+          </li>
+          <li>Read the same card into a slot with the CU.</li>
+          <li>
+            Read the CU's emulation with the same tool, and compare the raw
+            bits.
+          </li>
+          <li>
+            Optional: clone the card onto a T5577 and compare that too. This
+            build doesn't have #502, so the clone gets the old default password.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the raw bits match the original card. <b>Fail:</b> they
+          differ. <b>Report:</b> match or no match, and the format the CU
+          showed. Don't post the raw bits.
+        </p>
+      </section>
+
+      <section id="wake">
+        <h2>3. Sleep and wake-up</h2>
+        <p class="note">
+          Carry the CU on battery as usual for a few days, and note anything
+          odd.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/554"
+            >#554</a
+          >
+          fix: stay dark when static on the case wakes the device
+        </h3>
+        <p class="note">
+          Static on the case, such as taking the CU out of a pocket, could wake
+          it with the full wake animation and Bluetooth on. A static wake now
+          stays dark and goes back to sleep. A button press or a reader still
+          wakes it as before. This PR includes #514.
+        </p>
+        <ol>
+          <li>Carry it in a pocket for a few days.</li>
+          <li>
+            Wake it often with button A and with button B, with quick taps and
+            with long presses.
+          </li>
+          <li>Wake it by holding it, asleep, to a reader.</li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> every press and every reader wakes it, and it doesn't
+          light up in your pocket. <b>Fail:</b> a press doesn't wake it, a press
+          needs repeating, or a reader gets no answer from a sleeping CU.
+          <b>Report:</b> how many days, and anything that failed.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/552"
+            >#552</a
+          >
+          fix: start the sleep timer after a VBUS wake-up with no USB power
+        </h3>
+        <p class="note">
+          Static or a magnetic USB-C adapter could wake the CU as if a cable had
+          been plugged in. It then stayed awake, with Bluetooth on, until a
+          button press. It now goes back to sleep after a few seconds.
+        </p>
+        <ol>
+          <li>
+            Carry it on battery. If you use a magnetic USB-C adapter, leave it
+            on.
+          </li>
+          <li>Plug in and unplug USB a few times.</li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> you never find it awake for no reason, and the battery
+          lasts as before. <b>Fail:</b> it stays lit or awake on its own, or the
+          battery drains faster. <b>Report:</b> how many days, and whether you
+          use a magnetic adapter.
+        </p>
+      </section>
+
+      <section id="tested">
+        <h2>4. Already tested by others</h2>
+        <p class="note">
+          These have reports already. One quick check each shows that they still
+          work together with the rest.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/514"
+            >#514</a
+          >
+          fix: respond to a reader faster after waking from sleep
+        </h3>
+        <p class="note">
+          A CU woken by a reader took almost 2 s to answer. It now answers much
+          sooner.
+        </p>
+        <ol>
+          <li>Let the CU go to sleep.</li>
+          <li>Hold it to a reader, LF or HF.</li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the reader reads it about as fast as when the CU is
+          awake. <b>Fail:</b> it's slow or doesn't read. <b>Report:</b> the
+          reader, and a rough time.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/515"
+            >#515</a
+          >
+          fix: start emulation before Bluetooth on boot
+        </h3>
+        <p class="note">
+          After a wake-up the CU now starts emulating first and starts Bluetooth
+          after, so a reader gets an answer at once.
+        </p>
+        <ol>
+          <li>Do the #514 check with an LF card and with an HF card.</li>
+          <li>Then connect over Bluetooth from your phone or the GUI.</li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> both cards read at once, and Bluetooth connects.
+          <b>Fail:</b> a slow or missed read, a restart, or no Bluetooth.
+          <b>Report:</b> the cards and readers.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/509"
+            >#509</a
+          >
+          feat(lf): Indala 64-bit read, emulate and T55xx clone (own build only)
+        </h3>
+        <p class="note">
+          Adds Indala cards: read, emulate and clone. This one isn't in the test
+          firmware: flash <code>pr509</code> from
+          <a
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-096c6117"
+            >the PR builds</a
+          >.
+        </p>
+        <ol>
+          <li>
+            Read an Indala card (<code>lf indala read</code>), or emulate the
+            made-up test card FC 123, card 1337 and read it with a reader.
+          </li>
+          <li>
+            Optional: clone it onto a T5577. This build doesn't have #502, so
+            the clone gets the old default password.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the card reads and emulates as it did in your earlier
+          tests. <b>Fail:</b> anything that worked before no longer does.
+          <b>Report:</b> the reader and reads out of tries.
+        </p>
+      </section>
+
+      <section id="cli">
+        <h2>5. Small CLI fixes</h2>
+        <p class="note">
+          Each needs the CLI from the test branch (see "Before you start").
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/562"
+            >#562</a
+          >
+          fix(cli): close the connection after --command so the CLI exits
+        </h3>
+        <ol>
+          <li>
+            Run
+            <code
+              >uv run script/chameleon_cli_main.py -c "hw connect" -c "hw
+              version"</code
+            >.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> it prints the version and you're back at your shell's
+          prompt. <b>Fail:</b> it hangs until you press Ctrl-C.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/570"
+            >#570</a
+          >
+          fix(cli): load emv cards into the slot given with --slot
+        </h3>
+        <ol>
+          <li>Make slot 1 active.</li>
+          <li>
+            Load an EMV card into slot 2:
+            <code>emv load -f card.json -s 2</code> with a file from
+            <code>emv scan</code>, or <code>emv scan -s 2</code> with a card.
+          </li>
+          <li>Run <code>hw slot list</code>.</li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> slot 2 holds the card, and slot 1 is unchanged and still
+          active. <b>Fail:</b> slot 1 changed, or slot 2 has no card.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/577"
+            >#577</a
+          >
+          fix: match the HID Prox format limits to the encoders
+        </h3>
+        <ol>
+          <li>Make a spare slot active. This step changes its card.</li>
+          <li>Run <code>lf hid prox econfig -f HCP32 --cn 1000000</code>.</li>
+          <li>
+            Optional: read the CU with a Proxmark3 (<code>lf hid reader</code>).
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the CLI accepts the card, and the Proxmark3 reads card
+          number 1000000. <b>Fail:</b> the CLI says the card number is out of
+          range.
+        </p>
+
+        <h3>
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/580"
+            >#580</a
+          >
+          fix: send the wake timeout in the device settings reply again
+        </h3>
+        <ol>
+          <li>
+            In <code>ChameleonUltra/software</code>, run this, with your CU's
+            port (such as <code>COM3</code> or <code>/dev/ttyACM0</code>) in
+            place of <code>PORT</code>:
+            <pre class="cmd">
+uv run python -c "import sys; sys.path.insert(0, 'script'); import chameleon_com, chameleon_cmd; c = chameleon_com.ChameleonCom().open('PORT'); print(chameleon_cmd.ChameleonCMD(c).get_device_settings()['sleep_timeout']); c.close()"</pre>
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> it prints your sleep timeout in seconds. <b>Fail:</b> it
+          prints <code>None</code> or an error.
+        </p>
+      </section>
+
+      <details class="fold" id="logbox">
+        <summary><h2>Log</h2></summary>
+        <pre id="log"></pre>
+      </details>
+      <footer id="footer"></footer>
+    </main>
+    <script type="importmap">
+      {
+        "imports": {
+          "../common/ble.js": "../common/ble.js?v=af8bf6900e",
+          "../common/cu.js": "../common/cu.js?v=4e04132e0f",
+          "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
+          "../common/session.js": "../common/session.js?v=e837cc3972",
+          "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
+          "../../common/version.js": "../../common/version.js?v=dc0bc06847"
+        }
+      }
+    </script>
+    <script type="module" src="main.js?v=032245e987"></script>
+  </body>
+</html>
