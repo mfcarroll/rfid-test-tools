@@ -11,19 +11,19 @@
       <a class="back" href="../../">← RFID test tools</a>
       <h1>Test my open Chameleon Ultra pull requests</h1>
       <p class="sub">
-        One test firmware with my open pull requests for the Chameleon Ultra,
-        built on the current upstream firmware. The maintainers want reports
-        from people other than me before they merge these. Real cards and
-        readers find problems that my bench misses.
+        Test firmware with my open pull requests for the Chameleon Ultra, built
+        on the current upstream firmware. The maintainers would appreciate
+        reports from people other than me before they merge these. Real cards
+        and readers find problems that my bench may have missed.
       </p>
 
       <div class="callout caution">
         <p>
-          <b>This is unofficial test firmware.</b> Flashing it keeps your slots
-          and saved cards. To go back, flash stock v2.3.0 from "Other firmware"
-          below, or use "Flash latest FW via DFU" in the Chameleon Ultra GUI.
-          Going back may reset the device settings (animation, buttons,
-          Bluetooth pairing) to their defaults.
+          <b>This is unofficial test firmware.</b> Flashing it keeps the slots
+          and saved cards on your CU. To go back, flash stock v2.3.0 from "Other
+          firmware" below, or use "Flash latest FW via DFU" in the Chameleon
+          Ultra GUI. Going back may reset the device settings (animation,
+          buttons, Bluetooth pairing) to their defaults.
         </p>
       </div>
 
@@ -31,8 +31,8 @@
         <h2>What to test first</h2>
         <ol>
           <li>
-            <a href="#now">Needed now</a>: three fixes the maintainers are
-            reviewing this round. Nobody but me has tested them yet.
+            <a href="#now">Needed now</a>: fixes the maintainers are reviewing
+            this round. Nobody but me has tested them yet.
           </li>
           <li>
             <a href="#reader">Reading and emulating LF cards</a>: fixes for the
@@ -46,7 +46,8 @@
           <li><a href="#cli">Small CLI fixes</a>: about a minute each.</li>
         </ol>
         <p class="note">
-          Do as many as you like, in this order. One item is a useful report.
+          Do as many as you like, in this order. One item is still a useful
+          report, and appreciated.
         </p>
       </section>
 
@@ -87,8 +88,9 @@
             >its own build</a
           >: upstream <code>main</code> plus that PR alone, for the Ultra and
           the Lite. Use it if a result doesn't pass, to see whether the fault
-          comes from that PR. Download it, then flash it with "Flash a file…"
-          under "Other firmware" (on a Lite, with the GUI as above).
+          comes from that PR or the combined build. Download it, then flash it
+          with "Flash a file…" under "Other firmware" (or on a Lite, with the
+          GUI as above).
         </p>
       </section>
 
@@ -101,12 +103,17 @@
           </li>
           <li>
             Use spare slots for any step that sets a slot's type or card. Those
-            steps replace what the slot held.
+            steps replace whatever the slot already holds.
           </li>
           <li>
-            A few items need a reader: a door reader, a Proxmark3 or a Flipper
-            Zero. The T5577 items need a blank or rewritable T5577 card or fob.
-            No card of the right type? <a href="#cards">Make a test card</a>.
+            A few items need something to read the CU's emulation. The best test
+            is your own card in a slot, held to the reader it opens. Don't use a
+            made-up card on a real reader: it only reacts to cards it knows. For
+            a made-up card, use a device that shows the number it reads: a
+            Proxmark3, a Flipper Zero or a second Chameleon. The T5577 items
+            need a blank or rewritable T5577 card or fob. No card of the right
+            type? See
+            <a href="#cards">make a test card</a>.
           </li>
           <li>
             The CLI items need the CLI from the test branch:
@@ -118,76 +125,144 @@ uv run script/chameleon_cli_main.py</pre>
           <li>
             <b>If something fails</b>, flash that PR's own build and try again.
             If it fails there too, the fault is in that PR. If it works there,
-            two PRs clash. Either way, say which build you used.
+            two PRs clash. Either way, please report which build you used.
           </li>
         </ul>
         <h3>How to report</h3>
         <p class="note">
-          Reply on the pull request's own GitHub page: each item links to it.
-          Give the firmware version (<code>hw version</code>, or the GUI's
-          device page), Ultra or Lite, what you did, and what happened. A pass
-          is as useful as a fail.
+          Reply on the GitHub page for the PR. Each item below links to it. Give
+          the firmware version (<code>hw version</code>, or the GUI's device
+          page), Ultra or Lite, what you did, and what happened. A pass is as
+          useful as a fail, since it helps show the PR is ready to merge.
         </p>
       </section>
 
       <section id="cards">
         <h2>Making test cards</h2>
         <p class="note">
-          If a step needs a card type you don't have, make one. A blank T5577
-          card or fob can stand in for every LF card type on this page, and you
-          can rewrite it for the next one. The numbers below are made up for
-          testing. Use them as they are, and never copy a real card for a test
-          you report.
+          Testing with real cards / readers is ideal. If a step needs a card
+          type you don't have, making one using a configurable card/tag is the
+          next best thing. A blank T5577 card or fob can stand in for every LF
+          card type on this page. The numbers below are made up for testing. Use
+          them as they are, or make up your own, and please avoid posting any
+          real card numbers in test reports.
         </p>
         <h3>With a Proxmark3</h3>
         <p class="note">
           Put the T5577 on the Proxmark3's LF antenna and write it with one of
           these:
         </p>
-        <pre class="cmd">
-lf em 410x clone --id 0A0B0C0D0E
-lf hid clone -w H10301 --fc 123 --cn 1337
-lf hid clone -w ind26 --fc 123 --cn 1337
-lf io clone --vn 1 --fc 123 --cn 1337
-lf jablotron clone --cn 1A2B3C
-lf paradox clone --fc 123 --cn 1337
-lf pyramid clone --fc 123 --cn 1337
-lf viking clone --cn 1A2B3C4D
-lf indala clone --fc 123 --cn 1337</pre>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>card type</th>
+                <th>Proxmark3 command</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>EM410x</td>
+                <td><code>lf em 410x clone --id 0A0B0C0D0E</code></td>
+              </tr>
+              <tr>
+                <td>HID Prox, H10301 (26-bit)</td>
+                <td><code>lf hid clone -w H10301 --fc 123 --cn 1337</code></td>
+              </tr>
+              <tr>
+                <td>HID Prox, IND26 format (for #531)</td>
+                <td><code>lf hid clone -w ind26 --fc 123 --cn 1337</code></td>
+              </tr>
+              <tr>
+                <td>ioProx</td>
+                <td><code>lf io clone --vn 1 --fc 123 --cn 1337</code></td>
+              </tr>
+              <tr>
+                <td>Jablotron</td>
+                <td><code>lf jablotron clone --cn 1A2B3C</code></td>
+              </tr>
+              <tr>
+                <td>Paradox</td>
+                <td><code>lf paradox clone --fc 123 --cn 1337</code></td>
+              </tr>
+              <tr>
+                <td>Pyramid</td>
+                <td><code>lf pyramid clone --fc 123 --cn 1337</code></td>
+              </tr>
+              <tr>
+                <td>Viking</td>
+                <td><code>lf viking clone --cn 1A2B3C4D</code></td>
+              </tr>
+              <tr>
+                <td>Indala (for #509)</td>
+                <td><code>lf indala clone --fc 123 --cn 1337</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p class="note">
-          Check the result with <code>lf search</code>. These commands set no
-          password, so the same T5577 takes the next card. Without a T5577, the
-          Proxmark3 can play the card itself: use <code>sim</code> in place of
-          <code>clone</code> (for example
-          <code>lf hid sim -w H10301 --fc 123 --cn 1337</code>), and hold the CU
-          on the Proxmark3's antenna. Press the Proxmark3's button to stop it.
+          Check the result with <code>lf search</code>. These commands do not
+          set a password, so the same T5577 can be used right away for the next
+          card. <code>lf t55xx wipe</code> resets a T5577. If an earlier CU
+          firmware cloned it, add <code>-p 20206666</code>, the password that
+          firmware set. Without a T5577, the Proxmark3 can emulate the card
+          itself: use <code>sim</code> in place of <code>clone</code> (for
+          example <code>lf hid sim -w H10301 --fc 123 --cn 1337</code>), and
+          hold the CU on the Proxmark3's antenna. Press the Proxmark3's button
+          to stop emulating.
         </p>
         <h3>With a Flipper Zero</h3>
         <p class="note">
           In 125 kHz RFID, choose Add Manually, pick the card type, enter the
           same made-up numbers (facility code 123, card number 1337, or the IDs
           above) and save. Open the saved card, choose Write, and hold the T5577
-          to the back of the Flipper.
+          to the back of the Flipper. Or from the saved card, choose Emulate for
+          types that support that.
         </p>
         <h3>With the CU</h3>
         <p class="note">
-          On the test firmware the CU writes a T5577 too, with no password, for
-          example:
+          On the test firmware the CU can write a T5577 too, with no password,
+          for example:
         </p>
-        <pre class="cmd">
-lf em 410x write --id 0A0B0C0D0E
-lf hid prox write -f H10301 --fc 123 --cn 1337
-lf viking write --id 1A2B3C4D
-lf indala write --fc 123 --cn 1337</pre>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>card type</th>
+                <th>CU command</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>EM410x</td>
+                <td><code>lf em 410x write --id 0A0B0C0D0E</code></td>
+              </tr>
+              <tr>
+                <td>HID Prox, H10301 (26-bit)</td>
+                <td>
+                  <code>lf hid prox write -f H10301 --fc 123 --cn 1337</code>
+                </td>
+              </tr>
+              <tr>
+                <td>Viking</td>
+                <td><code>lf viking write --id 1A2B3C4D</code></td>
+              </tr>
+              <tr>
+                <td>Indala</td>
+                <td><code>lf indala write --fc 123 --cn 1337</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p class="note">
           <code>lf ioprox write</code>, <code>lf jablotron write</code> and
           <code>lf paradox write</code> work the same way. Add <code>-h</code>
           to see their options. Writing with the CU is also the #502 test.
         </p>
         <p class="note">
-          None of the items needs a real HF card. The HF checks use the CU's own
-          emulation, except #570, which needs a contactless bank card or a file
-          from <code>emv scan</code>.
+          None of the current items needs a real HF card. The HF checks use the
+          CU's own emulation, except #570, which needs a contactless bank card
+          or a file from <code>emv scan</code>.
         </p>
       </section>
 
@@ -202,19 +277,20 @@ lf indala write --fc 123 --cn 1337</pre>
         </h3>
         <p class="note">
           In reader mode the CU now drives its 125 kHz field from its crystal,
-          not from a less exact internal clock. It can then read a device that
-          keeps its own time, such as another Chameleon emulating a card.
+          not from a less exact internal clock. It can then read emulations from
+          a device that keeps its own time, such as another Chameleon emulating
+          a card.
         </p>
         <ol>
           <li>
             Read each LF card or fob you have a few times, in the GUI or the CLI
             (<code>lf em 410x read</code>, <code>lf hid prox read</code>,
-            <code>lf viking read</code> and so on). With few cards, add a
-            <a href="#cards">test card</a> or two.
+            <code>lf viking read</code> and so on). If you don't have many real
+            cards, add a <a href="#cards">test card</a> or two.
           </li>
           <li>
-            If you have two Chameleons, let one emulate an LF card. Read it 10
-            times with the one on this firmware.
+            If you have two Chameleons, use one to emulate an LF card, and the
+            other (on this test firmware) to read.
           </li>
         </ol>
         <p class="note">
@@ -234,19 +310,21 @@ lf indala write --fc 123 --cn 1337</pre>
         <p class="note">
           Bluetooth advertising briefly drops the CU's LF field. HID Prox,
           ioProx, Jablotron, Paradox and Pyramid reads then sometimes fail or
-          give a wrong number. The CU now stops advertising while it reads.
+          give a wrong number. The CU now stops advertising bluetooth while it
+          reads a tag.
         </p>
         <ol>
           <li>Connect over USB, with nothing connected over Bluetooth.</li>
           <li>
-            Read a HID Prox, ioProx, Jablotron, Paradox or Pyramid card 20 times
-            (<code>lf hid prox read</code>, <code>lf ioprox read</code>,
+            Read a HID Prox, ioProx, Jablotron, Paradox or Pyramid card 10+
+            times (<code>lf hid prox read</code>, <code>lf ioprox read</code>,
             <code>lf jablotron read</code>, <code>lf paradox read</code>,
             <code>lf pyramid read</code>). A <a href="#cards">test card</a> of
             one of these types works too.
           </li>
           <li>
-            If you copy cards with the CU's button, copy one card a few times.
+            Try copying a card with the CU's button a few times (a long press on
+            A, unless you've changed the button settings).
           </li>
           <li>
             Afterwards, check that your phone or the GUI still finds the CU over
@@ -254,11 +332,11 @@ lf indala write --fc 123 --cn 1337</pre>
           </li>
         </ol>
         <p class="note">
-          <b>Pass:</b> every read gives the same, right number, and Bluetooth
-          works afterwards. <b>Fail:</b> a read gives a different number, many
-          reads fail, or the CU stops showing up over Bluetooth.
-          <b>Report:</b> the card type, and how many of 20 reads were right,
-          failed or wrong.
+          <b>Pass:</b> every read gives the same, correct card number, and
+          Bluetooth works afterwards. <b>Fail:</b> a read gives a different
+          number, many reads fail, or the CU stops showing up over Bluetooth.
+          <b>Report:</b> the card type, and how many reads were right, failed or
+          wrong.
         </p>
 
         <h3 id="pr502">
@@ -270,8 +348,8 @@ lf indala write --fc 123 --cn 1337</pre>
         <p class="note">
           Until now, every T5577 clone the CU wrote got a password, without
           saying so. Other tools then can't rewrite the tag. Now a clone gets a
-          password only if you ask for one. Since its approval, the fix also
-          covers Paradox clones, so please try a Paradox clone if you can.
+          password only if you ask for one. The fix also now covers Paradox, so
+          please try a Paradox clone if you can.
         </p>
         <ol>
           <li>
@@ -303,7 +381,7 @@ lf indala write --fc 123 --cn 1337</pre>
         </p>
         <p class="note">
           In the official GUI today, a key you type into the key field isn't set
-          as a password on this firmware. The GUI side is
+          as a password on this firmware. The GUI side of this PR is
           <a href="https://github.com/GameTec-live/ChameleonUltraGUI/pull/1016"
             >ChameleonUltraGUI #1016</a
           >.
@@ -324,20 +402,24 @@ lf indala write --fc 123 --cn 1337</pre>
           While emulating an LF card, the CU pauses less often, so readers catch
           it more. Emulation also keeps working after a switch to reader mode
           and back, and after a change of the slot's LF type. Setting another
-          slot's type no longer gives the active slot that slot's card.
+          slot's type no longer gives the active slot that slot's card. Put your
+          card in slot 1, and keep slot 3 spare, or use other slots if you
+          prefer. (The steps below assume 1 and 3.)
         </p>
         <ol>
           <li>
-            Hold the CU, emulating an LF card, to your reader 10 times. Leave it
-            there for a few seconds at least once.
+            While in emulation (tag) mode, hold the CU to your reader 10 times.
+            Leave it there for a few seconds at least once.
           </li>
           <li>
             Switch to reader mode and back (<code>hw mode -r</code>, then
             <code>hw mode -e</code>, or the GUI). Hold it to the reader again.
           </li>
           <li>
-            Change the active slot's LF type, for example to EM410x with a
-            made-up ID. Hold it to the reader again.
+            If your reader shows the number it reads (a Proxmark3, a Flipper or
+            a second Chameleon): change the active slot's LF type, for example
+            to EM410x with a made-up ID, and read it again. A door reader won't
+            react to a made-up card, so skip this step with one.
           </li>
           <li>
             With slot 1 active, change the type of a spare slot, here slot 3
@@ -361,25 +443,40 @@ lf indala write --fc 123 --cn 1337</pre>
           power-up
         </h3>
         <p class="note">
-          A T5577 sends its first PSK frame about 2 ms after the field comes on.
-          When the CU emulates a PSK card, such as IDTECK, it now waits the same
-          time. Some readers need that wait.
+          When a reader's field comes on, a T5577 waits about 2 ms before it
+          sends its first PSK frame. The CU started at once, and some readers
+          miss a card that answers that early: a Proxmark3's
+          <code>lf idteck reader</code> read the CU's IDTECK emulation 0 times
+          in 15, and 13 times in 15 with this fix. The CU now waits like a T5577
+          for its two PSK card types, IDTECK and Indala.
         </p>
         <ol>
           <li>
-            Set a slot to IDTECK with a made-up card (<code
-              >lf idteck econfig</code
-            >).
+            Make a spare slot active and set it to IDTECK (<code
+              >hw slot type -t IDTECK</code
+            >). The slot gets a made-up IDTECK card. For Indala, use
+            <code>hw slot type -t Indala</code>, then
+            <code>lf indala econfig --fc 123 --cn 1337</code>. If you have your
+            own IDTECK or Indala card, put that in the slot instead.
           </li>
           <li>
-            Hold it 10 times to a reader that reads IDTECK or other PSK cards,
-            or to a Proxmark3 running <code>lf search</code>.
+            Read the CU 10 times. With your own card, the reader it opens is the
+            best test: take the CU away between tries, so the field starts again
+            each time. With a made-up card, use a device that shows the number
+            it reads. With a Proxmark3, leave the CU on the antenna and run
+            <code>lf idteck reader</code> (or <code>lf indala reader</code>) 10
+            times: each run switches the field on again. With a Flipper Zero,
+            take the CU away between tries.
+          </li>
+          <li>
+            If you can, do the same on your usual firmware and compare. Stock
+            firmware has no Indala, so compare with IDTECK there.
           </li>
         </ol>
         <p class="note">
           <b>Pass:</b> it reads every time, or more often than on your usual
           firmware. <b>Fail:</b> it reads less often. <b>Report:</b> the reader,
-          and reads out of tries on this firmware and on your usual one.
+          the card type, and reads out of tries on each firmware.
         </p>
 
         <h3 id="pr531">
@@ -426,7 +523,10 @@ lf indala write --fc 123 --cn 1337</pre>
             Put the same made-up LF card into two slots with the app or GUI you
             normally use.
           </li>
-          <li>Restart the CU: let it sleep and wake it, or unplug it.</li>
+          <li>
+            Restart the CU: unplug it from USB, let it go to sleep, then wake it
+            with a button.
+          </li>
           <li>Look at both slots.</li>
         </ol>
         <p class="note">
@@ -445,31 +545,37 @@ lf indala write --fc 123 --cn 1337</pre>
         <p class="note">
           The CU kept a HID Prox card as format, facility code and card number,
           and rebuilt the card's bits from them. A card that fits more than one
-          format could come out as a different card. The CU now keeps the card's
-          exact bits.
+          format could come out as a different card. The CU now stores the
+          card's exact bits.
         </p>
         <p class="note">
-          <b>How the test firmware differs from the PR:</b> one extra commit
-          gives this PR's T5577 writes the no-password default from #502. So a
-          T5577 clone made with the test firmware has no password. Made with the
-          PR's own build, <code>pr578</code> from
+          <b>Note: the test firmware differs from the PR slightly:</b> one extra
+          commit gives this PR's T5577 writes the no-password default from #502,
+          the same edit that will be necessary once #578 and #502 both merge.
+          That means a T5577 clone made with the test firmware does not get a
+          password set. A write made with the PR's own build,
+          <code>pr578</code> from
           <a
             href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-9e448794"
             >the PR builds</a
-          >, it gets the old default password, as with today's firmware. Reading
-          and emulating are the PR's own code in both.
+          >, gets the old default password, as with today's firmware. Reading
+          and emulating are the code from the PR in both versions.
         </p>
         <ol>
           <li>
             Read a HID Prox card, or a HID Prox <a href="#cards">test card</a>,
-            with a Proxmark3 or Flipper, and note its raw bits for yourself.
+            with a Proxmark3 or Flipper, and note its raw bits (the hex string
+            representing the exact payload).
           </li>
           <li>Read the same card into a slot with the CU.</li>
           <li>
-            Read the CU's emulation with the same tool, and compare the raw
-            bits.
+            Read the CU's emulation with the Proxmark3 or Flipper, and compare
+            the raw bits.
           </li>
-          <li>Optional: clone the card onto a T5577 and compare that too.</li>
+          <li>
+            Optional: clone the card onto a T5577 using the CU, and compare that
+            too.
+          </li>
         </ol>
         <p class="note">
           <b>Pass:</b> the raw bits match the original card. <b>Fail:</b> they
@@ -504,11 +610,20 @@ lf indala write --fc 123 --cn 1337</pre>
             with long presses.
           </li>
           <li>Wake it by holding it, asleep, to a reader.</li>
+          <li>
+            Try rubbing the CU on a synthetic fabric (e.g. fleece) back and
+            forth quickly to generate static charge on the case, then touch the
+            case to a grounded surface (e.g. exposed metal tap or water pipe).
+            It's worth trying this on stock firmware first, to see the problem.
+            In my testing, the static wake took a few tries before it happened
+            reliably.
+          </li>
         </ol>
         <p class="note">
-          <b>Pass:</b> every press and every reader wakes it, and it doesn't
-          light up in your pocket. <b>Fail:</b> a press doesn't wake it, a press
-          needs repeating, or a reader gets no answer from a sleeping CU.
+          <b>Pass:</b> every press and every reader wakes it normally, and it
+          doesn't light up when there is no button press or under static.
+          <b>Fail:</b> a press doesn't wake it, a press needs repeating, or a
+          reader gets no answer from a sleeping CU, or it lights up from static.
           <b>Report:</b> how many days, and anything that failed.
         </p>
 
@@ -534,7 +649,9 @@ lf indala write --fc 123 --cn 1337</pre>
           <b>Pass:</b> you never find it awake for no reason, and the battery
           lasts as before. <b>Fail:</b> it stays lit or awake on its own, or the
           battery drains faster. <b>Report:</b> how many days, and whether you
-          use a magnetic adapter.
+          use a magnetic adapter. The exact problem is hard to set up. Using the
+          CU as normal for a few days and reporting that nothing went wrong is
+          still a useful check.
         </p>
       </section>
 
@@ -553,7 +670,9 @@ lf indala write --fc 123 --cn 1337</pre>
         </h3>
         <p class="note">
           A CU woken by a reader took almost 2 s to answer. It now answers much
-          sooner.
+          sooner. The test firmware combines this and #515, which also improves
+          the time to start emulation from sleep, so this test covers the
+          performance aspect of both.
         </p>
         <ol>
           <li>Let the CU go to sleep.</li>
@@ -561,8 +680,9 @@ lf indala write --fc 123 --cn 1337</pre>
         </ol>
         <p class="note">
           <b>Pass:</b> the reader reads it about as fast as when the CU is
-          awake. <b>Fail:</b> it's slow or doesn't read. <b>Report:</b> the
-          reader, and a rough time.
+          awake. It should feel noticeably faster when presented to the reader
+          while asleep. <b>Fail:</b> it's slow or doesn't read.
+          <b>Report:</b> the reader, and a rough time.
         </p>
 
         <h3 id="pr515">
@@ -593,21 +713,28 @@ lf indala write --fc 123 --cn 1337</pre>
         </h3>
         <p class="note">Adds Indala cards: read, emulate and clone.</p>
         <p class="note">
-          <b>How the test firmware differs from the PR:</b> one extra commit
-          gives this PR's T5577 write the no-password default from #502. So a
-          T5577 clone made with the test firmware has no password. Made with the
-          PR's own build, <code>pr509</code> from
+          <b>Note: the test firmware differs from the PR slightly:</b> one extra
+          commit gives this PR's T5577 write the no-password default from #502,
+          the same edit that will be necessary once #509 and #502 both merge.
+          That means a T5577 clone made with the test firmware does not get a
+          password set. A write made with the PR's own build,
+          <code>pr509</code> from
           <a
             href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-9e448794"
             >the PR builds</a
-          >, it gets the old default password, as with today's firmware. Reading
-          and emulating are the PR's own code in both.
+          >, gets the old default password, as with today's firmware. Reading
+          and emulating are the code from the PR in both versions.
         </p>
         <ol>
           <li>
             Read an Indala card (<code>lf indala read</code>), or a
-            <a href="#cards">test card</a> of the made-up FC 123, card 1337. Or
-            emulate that card and read it with a reader.
+            <a href="#cards">test card</a> of the made-up FC 123, card 1337.
+          </li>
+          <li>
+            Emulate the card. If it's your own card, hold the CU to the reader
+            it opens: that's the best test. With the made-up card, read the CU
+            with a Proxmark3 (<code>lf indala reader</code>) or a Flipper Zero
+            instead.
           </li>
           <li>
             Optional: clone it onto a T5577 (<code>lf indala write</code>), and
@@ -615,9 +742,12 @@ lf indala write --fc 123 --cn 1337</pre>
           </li>
         </ol>
         <p class="note">
-          <b>Pass:</b> the card reads and emulates as it did in your earlier
-          tests. <b>Fail:</b> anything that worked before no longer does.
-          <b>Report:</b> the reader and reads out of tries.
+          <b>Pass:</b> the CU reads the card's number right every time, your own
+          card's emulation opens its reader, or the Proxmark3 or Flipper reads
+          the emulated card's number right, and a clone reads back as the same
+          card. <b>Fail:</b> a wrong number, a missed read, or a clone that
+          reads differently. <b>Report:</b> the reader or device, and reads out
+          of tries for each step.
         </p>
       </section>
 
