@@ -1,16 +1,16 @@
 {
- "version": "v2.3.0-228-gc53c2f4",
- "commit": "c53c2f46",
- "committed": "2026-12-09T10:32:28Z",
- "published": "2026-12-09T20:40:02Z",
- "zip": "daily-c53c2f46-ultra-dfu-app.zip",
+ "version": "v2.3.0-229-gfdf6b78",
+ "commit": "fdf6b789",
+ "committed": "2026-12-13T21:32:30Z",
+ "published": "2026-12-16T04:21:19Z",
+ "zip": "daily-fdf6b789-ultra-dfu-app.zip",
  "upstream": {
   "commit": "6009a5fb",
   "url": "https://github.com/RfidResearchGroup/ChameleonUltra/commit/6009a5fb8adbb92d3efb548eaac9e501bd179801"
  },
  "source": {
-  "commit": "ec725fe9",
-  "url": "https://github.com/mfcarroll/ChameleonUltra/tree/ec725fe9748c798ab87ce2fedf8174436715dc78"
+  "commit": "94c00e17",
+  "url": "https://github.com/mfcarroll/ChameleonUltra/tree/94c00e1767b5a416180242c34e3ffaa5e4fab520"
  },
  "changes": [
   {
@@ -38,10 +38,10 @@
    "state": "open"
   },
   {
-   "title": "fix: resync the Viking decoder when it falls out of phase",
+   "title": "fix: Viking reads failing out of phase, and wrong card numbers",
    "pr": 505,
    "url": "https://github.com/RfidResearchGroup/ChameleonUltra/pull/505",
-   "state": "open"
+   "state": "merged"
   },
   {
    "title": "feat(lf): Indala 64-bit read, emulate and T55xx clone",
