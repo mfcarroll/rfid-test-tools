@@ -251,18 +251,38 @@ uv run script/chameleon_cli_main.py</pre>
                 <td>Indala</td>
                 <td><code>lf indala write --fc 123 --cn 1337</code></td>
               </tr>
+              <tr>
+                <td>ioProx</td>
+                <td>
+                  <code>lf ioprox write --ver 1 --fc 123 --cn 1337</code>
+                </td>
+              </tr>
+              <tr>
+                <td>Jablotron</td>
+                <td><code>lf jablotron write --id 00001A2B3C</code></td>
+              </tr>
+              <tr>
+                <td>Paradox</td>
+                <td><code>lf paradox write --id 001EC14E7270</code></td>
+              </tr>
             </tbody>
           </table>
         </div>
         <p class="note">
-          <code>lf ioprox write</code>, <code>lf jablotron write</code> and
-          <code>lf paradox write</code> work the same way. Add <code>-h</code>
-          to see their options. Writing with the CU is also the #502 test.
+          Jablotron and Paradox take the card's data in hex. The two above are
+          the made-up cards from the Proxmark3 table. Add <code>-h</code> to any
+          command to see its options. Writing with the CU is also the #502 test.
+        </p>
+        <p class="note">
+          The CU reads the Proxmark3's made-up Indala card right, but adds that
+          its parity or checksum bits differ from the ones the CU would write.
+          The two tools fill those bits differently, so that note is expected.
         </p>
         <p class="note">
           None of the current items needs a real HF card. The HF checks use the
-          CU's own emulation, except #570, which needs a contactless bank card
-          or a file from <code>emv scan</code>.
+          CU's own emulation. For #570, use a file from <code>emv scan</code>,
+          or the <a href="made-up-emv.json">made-up EMV card</a> (test data, no
+          bank card behind it).
         </p>
       </section>
 
@@ -289,10 +309,16 @@ uv run script/chameleon_cli_main.py</pre>
             cards, add a <a href="#cards">test card</a> or two.
           </li>
           <li>
-            If you have two Chameleons, use one to emulate an LF card, and the
-            other (on this test firmware) to read.
+            If you have two Chameleons, use one to emulate an Indala, EM410x or
+            Viking card, and the other (on this test firmware) to read.
           </li>
         </ol>
+        <p class="note">
+          A Chameleon on stock firmware plays HID Prox and Paradox with slightly
+          short bits. This firmware's exact clock no longer reads them by
+          chance, so a second Chameleon emulating those types may not read.
+          That's known: report it, but test the other types for this step.
+        </p>
         <p class="note">
           <b>Pass:</b> each card reads at least as well as on your usual
           firmware. The other Chameleon's card reads every time. <b>Fail:</b> a
@@ -457,7 +483,10 @@ uv run script/chameleon_cli_main.py</pre>
             >). The slot gets a made-up IDTECK card. For Indala, use
             <code>hw slot type -t Indala</code>, then
             <code>lf indala econfig --fc 123 --cn 1337</code>. If you have your
-            own IDTECK or Indala card, put that in the slot instead.
+            own IDTECK or Indala card, put that in the slot instead. If
+            <code>hw slot list</code> shows the slot's LF side as disabled,
+            enable it (<code>hw slot enable --lf</code>), then switch to another
+            slot and back (<code>hw slot change</code>), so it starts emulating.
           </li>
           <li>
             Read the CU 10 times. With your own card, the reader it opens is the
@@ -496,15 +525,19 @@ uv run script/chameleon_cli_main.py</pre>
             >).
           </li>
           <li>
-            Read an IND26 card too: a real one, or an IND26
-            <a href="#cards">test card</a>.
+            Read an IND26 card too, a real one or an IND26
+            <a href="#cards">test card</a>, with
+            <code>lf hid prox read -f IND26</code>. Without <code>-f</code>, the
+            CU shows an IND26 card as an H10301 card with another number: every
+            IND26 card is also a valid H10301 card, before and after this PR.
           </li>
         </ol>
         <p class="note">
-          <b>Pass:</b> every read shows the card's own format and number, and a
-          real IND26 card still reads. <b>Fail:</b> a card shows up as IND26
-          when it isn't, or a real IND26 card stops reading. <b>Report:</b> the
-          formats, and reads out of 20.
+          <b>Pass:</b> every HID Prox read shows the card's own format and
+          number, and the IND26 card read with <code>-f IND26</code> shows its
+          own number. <b>Fail:</b> a card shows up as IND26 when you didn't ask
+          for it, or the IND26 card doesn't read with <code>-f IND26</code>.
+          <b>Report:</b> the formats, and reads out of 20.
         </p>
 
         <h3 id="pr569">
@@ -567,7 +600,12 @@ uv run script/chameleon_cli_main.py</pre>
             with a Proxmark3 or Flipper, and note its raw bits (the hex string
             representing the exact payload).
           </li>
-          <li>Read the same card into a slot with the CU.</li>
+          <li>
+            Read the same card with the CU (<code>lf hid prox read</code>), then
+            put its exact bits in a slot:
+            <code>lf hid prox econfig --raw</code> followed by the
+            <code>Raw</code> value the read showed.
+          </li>
           <li>
             Read the CU's emulation with the Proxmark3 or Flipper, and compare
             the raw bits.
@@ -697,7 +735,11 @@ uv run script/chameleon_cli_main.py</pre>
         </p>
         <ol>
           <li>Do the #514 check with an LF card and with an HF card.</li>
-          <li>Then connect over Bluetooth from your phone or the GUI.</li>
+          <li>
+            Let it sleep again, wake it with a button, then connect over
+            Bluetooth from your phone or the GUI. A reader wake starts emulation
+            only, not Bluetooth, on any firmware.
+          </li>
         </ol>
         <p class="note">
           <b>Pass:</b> both cards read at once, and Bluetooth connects.
@@ -788,7 +830,9 @@ uv run script/chameleon_cli_main.py</pre>
           <li>
             Load an EMV card into slot 2:
             <code>emv load -f card.json -s 2</code> with a file from
-            <code>emv scan</code>, or <code>emv scan -s 2</code> with a card.
+            <code>emv scan</code> or the
+            <a href="made-up-emv.json">made-up EMV card</a>, or
+            <code>emv scan -s 2</code> with a card.
           </li>
           <li>Run <code>hw slot list</code>.</li>
         </ol>
@@ -804,7 +848,10 @@ uv run script/chameleon_cli_main.py</pre>
           fix: match the HID Prox format limits to the encoders
         </h3>
         <ol>
-          <li>Make a spare slot active. This step changes its card.</li>
+          <li>
+            Make a spare slot active. This step changes its card. If its LF side
+            is disabled, enable it and switch away and back, as in #561.
+          </li>
           <li>Run <code>lf hid prox econfig -f HCP32 --cn 1000000</code>.</li>
           <li>
             Optional: read the CU with a Proxmark3 (<code>lf hid reader</code>).
