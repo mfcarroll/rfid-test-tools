@@ -312,7 +312,10 @@ uv run script/chameleon_cli_main.py</pre>
           </li>
           <li>
             Try copying a card with the CU's button a few times (a long press on
-            A, unless you've changed the button settings).
+            A, unless you've changed the button settings). First set the active
+            slot to the card's type (for example
+            <code>hw slot type -t HIDProx</code>): the button only looks for a
+            card of the slot's own type, and blinks red if it finds none.
           </li>
           <li>
             Afterwards, check that your phone or the GUI still finds the CU over
