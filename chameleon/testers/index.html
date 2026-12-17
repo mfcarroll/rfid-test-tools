@@ -54,13 +54,13 @@
       <section>
         <h2>Flash it</h2>
         <p class="note">
-          Version <code>v2.3.0-143-g9e44879</code> (2026-12-13 21:23 UTC):
+          Version <code>v2.3.0-149-g78a095e</code> (2026-12-17 04:58 UTC):
           upstream <code>main</code> at
           <a
             href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/05f62948"
             >05f62948</a
           >
-          plus all 17 of my open pull requests. Source:
+          plus all 18 of my open pull requests and the reader fix. Source:<!-- TODO: the reader fix's PR number; then "all 19" -->
           <a
             href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-2026-12-13"
             >test/all-open-prs-2026-12-13</a
@@ -75,7 +75,7 @@
         <div id="flash"></div>
         <p class="note gap-top">
           <b>Chameleon Lite:</b> this page flashes the Ultra only. Download
-          <a href="firmware/all-9e448794-lite-dfu-app.zip">the Lite build</a>,
+          <a href="firmware/all-78a095e2-lite-dfu-app.zip">the Lite build</a>,
           then in the Chameleon Ultra GUI open the device's settings, then
           Firmware management, and choose "Flash .zip FW via DFU". Most items
           below need an Ultra, because the Lite has no LF reader.
@@ -84,7 +84,7 @@
           The firmware above has all these PRs combined, to make testing easier.
           Each PR also has
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-9e448794"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-78a095e2"
             >its own build</a
           >: upstream <code>main</code> plus that PR alone, for the Ultra and
           the Lite. Use it if a result doesn't pass, to see whether the fault
@@ -506,7 +506,6 @@ uv run script/chameleon_cli_main.py</pre>
           other Chameleon, run the read command 20 times. Then swap the two
           over and repeat.
         </p>
-        <!-- TODO: expected counts from the step e bench on the final build. -->
         <div class="tablewrap">
           <table>
             <thead>
@@ -563,8 +562,9 @@ uv run script/chameleon_cli_main.py</pre>
           the check.
         </p>
         <p class="note">
-          <b>Pass:</b> HID Prox, ioProx and Paradox read 19 or 20 times in 20
-          each way, and the other types nearly every time. <b>Fail:</b> any
+          <b>Pass:</b> every type reads nearly every time, each way. On our
+          bench HID Prox, ioProx and Paradox read 20 times in 20 each way, and
+          the others 17 to 20. <b>Fail:</b> any
           type reads less than half the time, or any read gives a different
           number. <b>Report:</b> reads out of 20 for each type and each way.
           A Lite has no LF reader, so with a Lite and an Ultra, run it one way
@@ -743,7 +743,7 @@ uv run script/chameleon_cli_main.py</pre>
           password set. A write made with the PR's own build,
           <code>pr578</code> from
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-9e448794"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-78a095e2"
             >the PR builds</a
           >, gets the old default password, as with today's firmware. Reading
           and emulating are the code from the PR in both versions.
@@ -916,7 +916,7 @@ uv run script/chameleon_cli_main.py</pre>
           password set. A write made with the PR's own build,
           <code>pr509</code> from
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-9e448794"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-78a095e2"
             >the PR builds</a
           >, gets the old default password, as with today's firmware. Reading
           and emulating are the code from the PR in both versions.

@@ -12,15 +12,15 @@ addLinkChoice($("linkat"));
 
 // The build: test/all-open-prs-2026-12-13 on mfcarroll/ChameleonUltra, its version string and commit time in UTC.
 const BUILD = {
-  version: "v2.3.0-143-g9e44879",
-  time: "2026-12-13T21:23:09Z",
+  version: "v2.3.0-149-g78a095e",
+  time: "2026-12-17T04:58:51Z",
 };
 
 showFooter();
 bindFlashButtons({
   firmware: {
     test: {
-      zip: "firmware/all-9e448794-ultra-dfu-app.zip",
+      zip: "firmware/all-78a095e2-ultra-dfu-app.zip",
       name: `the test firmware ${BUILD.version}`,
       label: `Flash the test firmware (${buildText(BUILD)})`,
     },
