@@ -257,7 +257,8 @@ export class Flasher {
     const L = await loadFlashLib();
     this.ultra = new L.ChameleonUltra();
     const Adapter = this.ble ? await loadBleAdapter() : L.WebserialAdapter;
-    await this.ultra.use(new Adapter());
+    this.adapter = new Adapter();
+    await this.ultra.use(this.adapter);
     await connectTo(this.ultra, known); // with nothing known, the picker needs the person's click
     const ab = this.fw.data ?? (await (await fetch(this.fw.zip)).arrayBuffer());
     const zip = new L.DfuZip(L.Buffer.fromView(new Uint8Array(ab)));
@@ -302,6 +303,7 @@ export class Flasher {
     this.ultra.emitter.on("progress", onProgress);
     // A phone that locks its screen drops the Bluetooth link, so the page keeps the screen on while it writes.
     const awake = await navigator.wakeLock?.request("screen").catch(() => null);
+    if (this.ble) useFastBleWrites(this.ultra, this.adapter, this.log);
     try {
       await this.ultra.dfuUpdateImage(this.image);
     } finally {
@@ -313,4 +315,71 @@ export class Flasher {
       `flash: done; the CU restarts on ${this.fw.name}. Connect it again to check.`,
     );
   }
+}
+
+// ---------------------------------------------------------------- faster Bluetooth flashing
+
+// chameleon-ultra.js writes the image to the bootloader in 20-byte packets and sleeps 5 ms after each one. The
+// bootloader takes 244 bytes a packet (its MTU is 247), and the page sends that size with no sleep. Chrome refuses a
+// write while another is pending, so each packet waits for the one before.
+const PACKET = 244;
+const SMALL_PACKET = 20;
+
+// The bootloader drops a 4 KB object's last packets if its flash queue is full. The library then sends the object
+// again at once, and the bootloader refuses that object's page erase while the queue is still full, which stops the
+// flash. Waiting before the resend lets the queue drain.
+const RESEND_WAIT_MS = 300;
+
+/**
+ * Replaces the library's Bluetooth packet writer and slows its resends, for the flash about to start. A second
+ * flash on the same connection wraps the library's own methods again, not the first flash's wrappers.
+ * @param {any} ultra the library's ChameleonUltra, connected to the bootloader
+ * @param {any} adapter its WebbleAdapter, which holds the bootloader's packet characteristic
+ * @param {(msg: string) => void} log
+ */
+function useFastBleWrites(ultra, adapter, log) {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  ultra.fastBleOriginal ??= {
+    select: ultra.cmdDfuSelectObject.bind(ultra),
+    getCrc: ultra.cmdDfuGetObjectCrc.bind(ultra),
+  };
+  let size = PACKET;
+  // The image bytes the bootloader has confirmed, and the length of the object being written.
+  let confirmed = 0;
+  let pending = 0;
+  ultra.cmdDfuSelectObject = async (type) => {
+    const r = await ultra.fastBleOriginal.select(type);
+    confirmed = r.offset;
+    return r;
+  };
+  ultra.cmdDfuGetObjectCrc = async () => {
+    const r = await ultra.fastBleOriginal.getCrc();
+    if (r.offset === confirmed + pending) confirmed = r.offset;
+    else {
+      log("flash: part of a block went missing, sending it again");
+      await sleep(RESEND_WAIT_MS);
+    }
+    return r;
+  };
+  ultra.port.dfuWriteObject = async (buf) => {
+    pending = buf.length;
+    const bytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
+    for (let i = 0; i < bytes.length; i += size) {
+      try {
+        await adapter.packtChar.writeValueWithoutResponse(
+          bytes.slice(i, i + size),
+        );
+      } catch (e) {
+        if (size === SMALL_PACKET) throw e;
+        // The browser negotiated a smaller MTU. The object comes back short, and the library sends it again.
+        log(
+          `flash: this browser refused a ${size}-byte packet, so the flash goes on in ${SMALL_PACKET}-byte ones`,
+        );
+        size = SMALL_PACKET;
+        return;
+      }
+      // At 20 bytes, keep the library's pace: without a sleep, small packets overrun the bootloader.
+      if (size === SMALL_PACKET) await sleep(5);
+    }
+  };
 }
