@@ -556,10 +556,10 @@ uv run script/chameleon_cli_main.py</pre>
         <p class="note">
           If <code>hw slot list</code> shows the slot's LF side as disabled,
           enable it (<code>hw slot enable --lf</code>) before you switch slots.
-          A Chameleon on stock firmware sends HID Prox, Paradox and ioProx bits
-          at the old lengths, so it may not read here as the emulating one.
-          Report that if you see it, but use two Chameleons on this firmware for
-          the check.
+          Both Chameleons need this firmware. A Chameleon on stock firmware
+          sends HID Prox, Paradox and ioProx bits at the old lengths: on our
+          bench, with a stock Chameleon emulating, this firmware read HID Prox
+          0 times in 20 and Paradox 0 times in 20.
         </p>
         <p class="note">
           <b>Pass:</b> every type reads nearly every time, each way. On our
