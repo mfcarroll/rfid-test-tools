@@ -289,44 +289,6 @@ uv run script/chameleon_cli_main.py</pre>
       <section id="now">
         <h2>1. Needed now</h2>
 
-        <h3 id="pr504">
-          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/504"
-            >#504</a
-          >
-          fix(lf): hold the crystal (HFXO) in reader mode
-        </h3>
-        <p class="note">
-          In reader mode the CU now drives its 125 kHz field from its crystal,
-          not from a less exact internal clock. It can then read emulations from
-          a device that keeps its own time, such as another Chameleon emulating
-          a card.
-        </p>
-        <ol>
-          <li>
-            Read each LF card or fob you have a few times, in the GUI or the CLI
-            (<code>lf em 410x read</code>, <code>lf hid prox read</code>,
-            <code>lf viking read</code> and so on). If you don't have many real
-            cards, add a <a href="#cards">test card</a> or two.
-          </li>
-          <li>
-            If you have two Chameleons, use one to emulate an Indala, EM410x or
-            Viking card, and the other (on this test firmware) to read.
-          </li>
-        </ol>
-        <p class="note">
-          A Chameleon on stock firmware plays HID Prox and Paradox with slightly
-          short bits. This firmware's exact clock no longer reads them by
-          chance, so a second Chameleon emulating those types may not read.
-          That's known: report it, but test the other types for this step.
-        </p>
-        <p class="note">
-          <b>Pass:</b> each card reads at least as well as on your usual
-          firmware. The other Chameleon's card reads every time. <b>Fail:</b> a
-          card that used to read now fails, or reads as a different number.
-          <b>Report:</b> the card types, reads out of tries, and the firmware on
-          each Chameleon.
-        </p>
-
         <h3 id="pr506">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/506"
             >#506</a
@@ -416,6 +378,198 @@ uv run script/chameleon_cli_main.py</pre>
 
       <section id="reader">
         <h2>2. Reading and emulating LF cards</h2>
+
+        <p class="note">
+          The first three items land together. #504 drives the CU's reader from
+          its crystal, #589 makes the CU emulate HID Prox, Paradox and ioProx
+          with bits of the right length, and the reader fix lets the HID Prox
+          and ioProx readers find a card's bits wherever a read starts. Without
+          all three, one Chameleon often can't read another's HID Prox, Paradox
+          or ioProx emulation. If you have two Chameleons, the
+          <a href="#cuoncu">two-Chameleon check</a> tests all three at once.
+        </p>
+
+        <h3 id="pr504">
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/504"
+            >#504</a
+          >
+          fix(lf): hold the crystal (HFXO) in reader mode
+        </h3>
+        <p class="note">
+          In reader mode the CU now drives its 125 kHz field from its crystal,
+          not from a less exact internal clock. It can then read emulations from
+          a device that keeps its own time, such as another Chameleon emulating
+          a card. This PR is a draft for now, and lands with #589 and the reader
+          fix below.
+        </p>
+        <ol>
+          <li>
+            Read each LF card or fob you have a few times, in the GUI or the CLI
+            (<code>lf em 410x read</code>, <code>lf hid prox read</code>,
+            <code>lf viking read</code> and so on). If you don't have many real
+            cards, add a <a href="#cards">test card</a> or two.
+          </li>
+          <li>
+            If you have two Chameleons, run the
+            <a href="#cuoncu">two-Chameleon check</a>.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> each card reads at least as well as on your usual
+          firmware. <b>Fail:</b> a card that used to read now fails, or reads as
+          a different number. <b>Report:</b> the card types, and reads out of
+          tries.
+        </p>
+
+        <h3 id="pr589">
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/589"
+            >#589</a
+          >
+          fix(lf): send HID Prox, Paradox and ioProx bits at their exact length
+        </h3>
+        <p class="note">
+          A card times its bits by the reader's field. The CU timed them by its
+          own clock, and sent HID Prox and Paradox bits 2&nbsp;% short and
+          ioProx bits 1 to 2&nbsp;% long, so they slipped out of step with the
+          reader within a frame. Each bit now ends where a card's would.
+        </p>
+        <ol>
+          <li>
+            Emulate your own HID Prox, Paradox or ioProx card, or a test card
+            (for example
+            <code>lf hid prox econfig -f H10301 --fc 123 --cn 1337</code>,
+            <code>lf ioprox econfig --ver 1 --fc 123 --cn 1337</code> or
+            <code>lf paradox econfig --id 001EC14E7270</code> on a spare slot).
+          </li>
+          <li>
+            Hold the CU to a reader 10 times: the door reader your card opens,
+            or for a test card a Proxmark3 (<code>lf hid reader</code>,
+            <code>lf io reader</code>, <code>lf paradox reader</code>) or a
+            Flipper Zero.
+          </li>
+          <li>
+            If you have two Chameleons, run the
+            <a href="#cuoncu">two-Chameleon check</a>.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the reader reads the right card at least as often as on
+          your usual firmware. <b>Fail:</b> it reads less often, or reads a
+          different number. <b>Report:</b> the reader, the card type, and reads
+          out of tries on each firmware.
+        </p>
+
+        <!-- TODO: give the reader fix its PR number, link and anchor (prNNN) when it is opened. -->
+        <h3 id="prreader">
+          Reader fix (pull request to come): fix(lf): add a second FSK decoder
+          to the HID Prox and ioProx readers
+        </h3>
+        <p class="note">
+          The HID Prox and ioProx readers cut what they hear into fixed windows,
+          one per bit, and never move them. A card keeps its bits in the same
+          place against those windows for the whole read, so a read whose
+          windows start near the middle of a bit fails every frame. Each reader
+          now also decodes from half a bit later, as the Paradox reader already
+          does.
+        </p>
+        <ol>
+          <li>
+            Read each HID Prox and ioProx card or fob you have 20 times
+            (<code>lf hid prox read</code>, <code>lf ioprox read</code>). Lift
+            it off and put it back now and then.
+          </li>
+          <li>
+            Run the same reads with no card, and with a card of another type,
+            such as EM410x. They should find nothing.
+          </li>
+          <li>
+            If you have two Chameleons, run the
+            <a href="#cuoncu">two-Chameleon check</a>.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> every read that finds a card gives the right number, at
+          least as often as on your usual firmware, and the reads with no HID
+          Prox or ioProx card find nothing. <b>Fail:</b> a read gives a
+          different number, or finds a card that isn't there. <b>Report:</b>
+          the card types, and reads out of tries.
+        </p>
+
+        <h3 id="cuoncu">Two Chameleons: one reads the other</h3>
+        <p class="note">
+          This checks #504, #589 and the reader fix together. Both Chameleons
+          need this test firmware. Put one on the other, flat, and pick a spare
+          slot on the emulating one. For each type: set the slot
+          (<code>hw slot type -t HIDProx</code>, then the
+          <code>econfig</code> command below), then switch to another slot and
+          back (<code>hw slot change</code>) so it starts emulating. On the
+          other Chameleon, run the read command 20 times. Then swap the two
+          over and repeat.
+        </p>
+        <!-- TODO: expected counts from the step e bench on the final build. -->
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>type (<code>-t</code>)</th>
+                <th>emulating Chameleon</th>
+                <th>reading Chameleon</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>HIDProx</td>
+                <td>
+                  <code>lf hid prox econfig -f H10301 --fc 123 --cn 1337</code>
+                </td>
+                <td><code>lf hid prox read</code></td>
+              </tr>
+              <tr>
+                <td>ioProx</td>
+                <td>
+                  <code>lf ioprox econfig --ver 1 --fc 123 --cn 1337</code>
+                </td>
+                <td><code>lf ioprox read</code></td>
+              </tr>
+              <tr>
+                <td>Paradox</td>
+                <td><code>lf paradox econfig --id 001EC14E7270</code></td>
+                <td><code>lf paradox read</code></td>
+              </tr>
+              <tr>
+                <td>EM410X</td>
+                <td><code>lf em 410x econfig --id 0A0B0C0D0E</code></td>
+                <td><code>lf em 410x read</code></td>
+              </tr>
+              <tr>
+                <td>Viking</td>
+                <td><code>lf viking econfig --id 1A2B3C4D</code></td>
+                <td><code>lf viking read</code></td>
+              </tr>
+              <tr>
+                <td>Indala</td>
+                <td><code>lf indala econfig --fc 123 --cn 1337</code></td>
+                <td><code>lf indala read</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          If <code>hw slot list</code> shows the slot's LF side as disabled,
+          enable it (<code>hw slot enable --lf</code>) before you switch slots.
+          A Chameleon on stock firmware sends HID Prox, Paradox and ioProx bits
+          at the old lengths, so it may not read here as the emulating one.
+          Report that if you see it, but use two Chameleons on this firmware for
+          the check.
+        </p>
+        <p class="note">
+          <b>Pass:</b> HID Prox, ioProx and Paradox read 19 or 20 times in 20
+          each way, and the other types nearly every time. <b>Fail:</b> any
+          type reads less than half the time, or any read gives a different
+          number. <b>Report:</b> reads out of 20 for each type and each way.
+          A Lite has no LF reader, so with a Lite and an Ultra, run it one way
+          only, with the Lite emulating.
+        </p>
 
         <h3 id="pr555">
           <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/555"
