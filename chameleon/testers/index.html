@@ -60,7 +60,7 @@
             href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/05f62948"
             >05f62948</a
           >
-          plus all 18 of my open pull requests and the reader fix. Source:<!-- TODO: the reader fix's PR number; then "all 19" -->
+          plus all 19 of my open pull requests. Source:
           <a
             href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-2026-12-13"
             >test/all-open-prs-2026-12-13</a
@@ -382,7 +382,7 @@ uv run script/chameleon_cli_main.py</pre>
         <p class="note">
           The first three items land together. #504 drives the CU's reader from
           its crystal, #589 makes the CU emulate HID Prox, Paradox and ioProx
-          with bits of the right length, and the reader fix lets the HID Prox
+          with bits of the right length, and #590 lets the HID Prox
           and ioProx readers find a card's bits wherever a read starts. Without
           all three, one Chameleon often can't read another's HID Prox, Paradox
           or ioProx emulation. If you have two Chameleons, the
@@ -399,8 +399,7 @@ uv run script/chameleon_cli_main.py</pre>
           In reader mode the CU now drives its 125 kHz field from its crystal,
           not from a less exact internal clock. It can then read emulations from
           a device that keeps its own time, such as another Chameleon emulating
-          a card. This PR is a draft for now, and lands with #589 and the reader
-          fix below.
+          a card. This PR is a draft for now, and lands with #589 and #590.
         </p>
         <ol>
           <li>
@@ -459,10 +458,11 @@ uv run script/chameleon_cli_main.py</pre>
           out of tries on each firmware.
         </p>
 
-        <!-- TODO: give the reader fix its PR number, link and anchor (prNNN) when it is opened. -->
-        <h3 id="prreader">
-          Reader fix (pull request to come): fix(lf): add a second FSK decoder
-          to the HID Prox and ioProx readers
+        <h3 id="pr590">
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/590"
+            >#590</a
+          >
+          fix(lf): add a second FSK decoder to the HID Prox and ioProx readers
         </h3>
         <p class="note">
           The HID Prox and ioProx readers cut what they hear into fixed windows,
@@ -497,7 +497,7 @@ uv run script/chameleon_cli_main.py</pre>
 
         <h3 id="cuoncu">Two Chameleons: one reads the other</h3>
         <p class="note">
-          This checks #504, #589 and the reader fix together. Both Chameleons
+          This checks #504, #589 and #590 together. Both Chameleons
           need this test firmware. Put one on the other, flat, and pick a spare
           slot on the emulating one. For each type: set the slot
           (<code>hw slot type -t HIDProx</code>, then the
