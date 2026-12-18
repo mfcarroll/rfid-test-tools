@@ -38,6 +38,16 @@
 
       <section>
         <h2>Flash it</h2>
+        <p class="note">
+          <b>Updating from an earlier daily?</b> If you turned PSK1 self-trim
+          off, this update turns Bluetooth off. Before you update, turn
+          self-trim back on: over USB, run
+          <code>hw settings selftrim --enable</code>, then
+          <code>hw settings store</code>. If you've already updated, connect
+          over USB and run <code>hw settings bleadv -e</code>, then
+          <code>hw settings store</code>. If you never turned self-trim off,
+          nothing changes.
+        </p>
         <p class="note" id="flashprep"></p>
         <p class="note" id="flashneeds"></p>
         <div class="row gap-top">
