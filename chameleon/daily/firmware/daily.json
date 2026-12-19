@@ -1,16 +1,16 @@
 {
- "version": "v2.3.0-272-g95eb8da",
- "commit": "95eb8dad",
- "committed": "2026-12-18T01:03:56Z",
- "published": "2026-12-18T01:29:43Z",
- "zip": "daily-95eb8dad-ultra-dfu-app.zip",
+ "version": "v2.3.0-275-g845ebf3",
+ "commit": "845ebf36",
+ "committed": "2026-12-19T02:07:37Z",
+ "published": "2026-12-19T02:08:47Z",
+ "zip": "daily-845ebf36-ultra-dfu-app.zip",
  "upstream": {
   "commit": "05f62948",
   "url": "https://github.com/RfidResearchGroup/ChameleonUltra/commit/05f62948a2d4bf2c3602c2bdf1e8428d4dbb9c0b"
  },
  "source": {
-  "commit": "3bcab1c8",
-  "url": "https://github.com/mfcarroll/ChameleonUltra/tree/3bcab1c843f860f79784cf890e8686075773d89d"
+  "commit": "8e23c7b1",
+  "url": "https://github.com/mfcarroll/ChameleonUltra/tree/8e23c7b1b8015718bcac43e69c567937e167a007"
  },
  "changes": [
   {
@@ -152,7 +152,13 @@
    "state": "open"
   },
   {
-   "title": "Quick learn plays from the start of every field, also when a field wakes the CU, and measures the reader in a short pause after four frames. A slot that hasn't learned the reader yet plays the stock drive. At a reader that pulses its field for less than about 118 ms, such a slot never learns and keeps the stock drive",
+   "title": "Quick learn plays from the start of every field, also when a field wakes the CU, and measures the reader in a short pause after four frames. A slot that hasn't learned the reader yet plays the stock drive",
+   "pr": null,
+   "url": null,
+   "state": "not upstreamed yet"
+  },
+  {
+   "title": "A slot that hasn't learned a reader measures it at the start of the field instead of after four frames, so it learns at a reader that pulses its field for as little as 80 ms. A slot that has learned a reader still plays first",
    "pr": null,
    "url": null,
    "state": "not upstreamed yet"
