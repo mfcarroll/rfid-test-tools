@@ -534,5 +534,128 @@ check(
   "the safe report names the crash",
 );
 check(/dropped 1 USB/.test(safe2), "the safe report names the dropped reply");
+
+// ---------------------------------------------------------------- log version 6: the flash log
+{
+  const { readFileSync } = await import("node:fs");
+  // Written by the firmware's host test (test_flash_log --dump): the interactive log's golden entries, two LF fields
+  // of three rounds, one HF field and a status entry.
+  const stream = new Uint8Array(readFileSync("testdata/flash-stream.bin"));
+  const s = P.parseStream(stream);
+  check(
+    s.rounds.length === 6 && s.badRounds === 0 && s.bad === 0,
+    `the stream holds 6 rounds (${s.rounds.length}), none bad`,
+  );
+  check(s.other > 0, `steps over the interactive log's ${s.other} entries`);
+  check(
+    s.rounds.map((r) => `${r.field}.${r.round}`).join(" ") ===
+      "1.0 1.1 1.2 2.0 2.1 2.2",
+    "rounds in order, by field and round",
+  );
+  check(
+    s.rounds[1].dips.length === 2 &&
+      s.rounds[1].levelDips.length === 1 &&
+      s.rounds[2].timing.runs.length === 16,
+    "each round keeps the dips and stretches it stored",
+  );
+  check(
+    s.rounds[0].timing.runs[0].ms === 72 &&
+      s.rounds[0].timing.runs[1].ms === 178,
+    "the timing stretches decode: 72 on, 178 off",
+  );
+  check(
+    s.lfFields.length === 2 &&
+      s.lfFields[1].flashWait &&
+      !s.lfFields[0].flashWait &&
+      s.lfFields[1].durMs === 8300 &&
+      s.lfFields[1].drops === 22,
+    "LF field entries, with the flash-wait flag",
+  );
+  check(s.hfFields.length === 1 && s.hfFields[0].frames === 0, "an HF field");
+  check(
+    s.status && !s.status.error && s.status.notKept.hfEmpty === 8,
+    "the status entry reads as a version 6 header",
+  );
+  // The store (3161) as version 6 sends it: the header only matters here.
+  const hb = new Uint8Array(P.logSize(6));
+  const hv = new DataView(hb.buffer);
+  hv.setUint32(0, 0x31425046, true);
+  hv.setUint8(4, 6);
+  hv.setUint8(5, 1);
+  hv.setUint8(6, P.MOD.HIGH);
+  hv.setUint16(8, 636, true);
+  hv.setUint16(36, 2, true);
+  hv.setUint16(40, 8, true);
+  check(
+    P.logSize(6) === 718,
+    `a version 6 store is ${P.logSize(6)} bytes (fm_store_t)`,
+  );
+  const h6 = P.parseHeader(hb);
+  check(!h6.error && h6.notKept.rounds === 2, "a version 6 header reads");
+  check(
+    P.parseLog(hb).error != null,
+    "parseLog leaves version 6 to parseLogV6",
+  );
+  const info = P.parseLogInfo(
+    Uint8Array.of(
+      1,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0xf0,
+      0xff,
+      2,
+      0,
+      stream.length & 0xff,
+      stream.length >> 8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0x20,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+    ),
+  );
+  check(
+    info.state === "ready" && info.saved === stream.length,
+    "the log info reads",
+  );
+  const log6 = P.parseLogV6(h6, info, stream);
+  const safe6 = P.safeMarkdown({ firmware: "test", log: log6 });
+  check(
+    /Flash log: ready/.test(safe6) && /2 round\(s\) not kept/.test(safe6),
+    "the safe report has the flash log line",
+  );
+  check(
+    /8 HF field\(s\) with no frame counted/.test(safe6),
+    "the safe report counts the phone's fields",
+  );
+  check(
+    /72/.test(safe6),
+    "the report reads the pulsing field from flash rounds",
+  );
+  const rq = P.reqStream(0x12345, 2048);
+  check(
+    rq.length === 6 && new DataView(rq.buffer).getUint32(0, true) === 0x12345,
+    "the stream request is LE32 offset, LE16 max",
+  );
+}
+
 console.log("\n" + safe + "\n\n" + P.privateMarkdown(r));
 process.exit(failed ? 1 : 0);

@@ -4,8 +4,8 @@ https://mfcarroll.github.io/rfid-test-tools/chameleon/field/
 
 Uses the CU to measure a reader's field, to answer "what kind of reader is this?" when a card or fob won't
 read. While measuring, the CU emulates nothing: it senses LF and HF fields whatever its slots hold, measures
-them and logs the results. The log survives the CU's sleep, so the CU can go to a reader on battery and report when
-it's next connected.
+them and logs the results. The log is in flash: it survives the CU's sleep, a flat battery and a firmware update, so
+the CU can go to a reader on battery and report when it's next connected.
 
 ## What it measures
 
@@ -63,21 +63,27 @@ reader in low-power card detection does.
   dips as offs. The page re-reads those logs from the lowest and highest levels they kept and from the gaps' lengths
   in the envelope, and marks the result as an estimate.
 - The HF receiver only decodes ISO 14443-A, and reports nothing at all for other HF types.
-- The log keeps the last 12 LF measurements, 32 LF fields and 32 HF fields. Flashing the firmware clears it, and
-  measurement starts on after a flash.
+- The log holds about 190 KB, a few hundred LF fields at a door reader. It shares that space with the daily's
+  interactive (Hitag) log, so clearing either clears both. Once it is nearly full the CU stops keeping rounds and
+  counts them, and the report says so.
+- Each wake keeps its first 8 HF fields with no frame and counts the rest. A phone looking for cards makes about 100 a
+  minute.
+- Measurement starts on after a flash or a flat battery.
 - While measuring, the CU's buttons only wake it. A slot change or a reader-mode button function would spoil a
   measurement.
 - A reader's field has to last until the CU has woken and started its first measurement. A single PM3
   `lf hitag reader` on battery sometimes doesn't, and the log then shows a wake with no field.
 - If the CU resets in the middle of a run (its watchdog, a lockup or a firmware error), the log survives, and the
-  report says how many times the CU reset and why. A flat battery still clears the log.
+  report says how many times the CU reset and why.
+- Firmware before `8bed4f79` (log version 5 and older) kept the log in RAM only. A flash or a flat battery cleared
+  it, and it kept only the last 12 LF measurements, 32 LF fields and 32 HF fields.
 
 ## Firmware
 
-The page flashes `e67be65e`, which reports `v2.3.0-73-ge67be65` (2026-11-14 19:28 UTC).
+The page flashes `8bed4f79`, which reports `v2.3.0-75-g8bed4f7` (2026-12-20 22:34 UTC).
 
 [`exp/field-measure`](https://github.com/mfcarroll/ChameleonUltra/tree/exp/field-measure): the card search page's
-`lf-search` firmware with field measurement added. Commands 3160–3165:
+`lf-search` firmware with field measurement added. Commands 3160–3165, 3167 and 3168:
 
 | command           | request                                                        | reply                                                      |
 | ----------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -87,6 +93,8 @@ The page flashes `e67be65e`, which reports `v2.3.0-73-ge67be65` (2026-11-14 19:2
 | 3163 measure      | –                                                              | one LF measurement record, also logged                     |
 | 3164 capture      | load, rate in kHz, samples (BE16), analog input, gain divisor  | samples taken (BE32)                                       |
 | 3165 capture read | chunk                                                          | 4000 bytes of the capture, 16-bit little-endian            |
+| 3167 log info     | –                                                              | the flash log's state (`flash_log_info_t`)                 |
+| 3168 log read     | stream offset (LE32), optionally the most bytes (LE16)         | the offset, the stream's end (LE32 each), then the bytes   |
 
 The log's layout is `fm_store_t` in `field_measure.h`, packed and little-endian. Version 2 adds the crash record, this
 boot's reset reason and a count of USB replies the CU dropped; version 3 adds the gated carrier, the field timing and
@@ -94,3 +102,10 @@ the drop count; version 4 adds the Hitag 2 authentication-mode summary (the read
 version 5 times the field's offs against an absolute level and adds its full level, its off level and its dips. The
 page still reads version 3 and 4 logs, from CUs on `132414dc` and `a5c8e8c5`. It reads the 36-byte header first,
 then the rest in 512-byte pieces, and asks for each piece twice before it gives up. `node selftest.mjs` checks the page's parser and report against a synthetic log in that layout.
+
+Version 6 (`8bed4f79`) keeps the results in a flash log shared with the daily's interactive LF log: the same area at
+`0x97000`, start block and entry framing (`flash_log.c`), so each build keeps the other's entries. 3161 then returns
+only the counters and what is in progress. The rounds, LF fields, HF fields and status are entries 16 to 19 in the
+stream that 3168 reads (`field_measure.h`). A round entry is the version 5 record without the unused ends of its three
+arrays. The page steps over the interactive log's entries. `selftest.mjs` reads `testdata/flash-stream.bin`, written
+by the firmware's host test (`test_flash_log --dump`).

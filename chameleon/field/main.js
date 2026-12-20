@@ -21,10 +21,10 @@ import * as P from "./measure.js";
 cuConnectCard();
 
 const MEASURE_FW = {
-  zip: "firmware/field-measure-e67be65e-ultra-dfu-app.zip",
-  name: "experimental e67be65e",
-  version: "v2.3.0-73-ge67be65",
-  time: "2026-11-14T19:28:50Z", // the commit time, in UTC
+  zip: "firmware/field-measure-8bed4f79-ultra-dfu-app.zip",
+  name: "experimental 8bed4f79",
+  version: "v2.3.0-75-g8bed4f7",
+  time: "2026-12-20T22:34:35Z", // the commit time, in UTC
 };
 const STOCK = {
   zip: "../common/firmware/stock-v2.3.0-ultra-dfu-app.zip",
@@ -39,6 +39,7 @@ let cu = null,
   firmware = "",
   report = null,
   rawLog = null,
+  rawStream = null, // log version 6: the flash log's stream
   lastCapture = null;
 
 const setState = (state) =>
@@ -190,7 +191,7 @@ async function logPiece(offset, max) {
 }
 // The header first, logged on its own, then the rest in 512-byte pieces.
 async function readHeader() {
-  const h = P.parseHeader(await logPiece(0, P.HEADER));
+  const h = P.parseHeader(await logPiece(0, P.HEADER_V6));
   log(h.error ? `log header: ${h.error}` : `log: ${P.headerLine(h)}`);
   return h;
 }
@@ -213,10 +214,45 @@ function showReport() {
     .trim();
   $("resultbox").hidden = false;
 }
+// Log version 6: the flash log's stream, in pieces, until its end.
+async function readStream() {
+  const parts = [];
+  let offset = 0,
+    end = Infinity;
+  while (offset < end) {
+    const r = await cu.cmd(
+      P.CMD.MEASURE_LOG_READ,
+      P.reqStream(offset, 2048),
+      8,
+    );
+    const d = r.status === P.STATUS.SUCCESS ? P.parseStreamReply(r.data) : null;
+    if (!d) throw new Error(`the flash log stopped at byte ${offset}`);
+    end = d.end;
+    if (!d.bytes.length) break;
+    parts.push(d.bytes.slice());
+    offset += d.bytes.length;
+  }
+  const out = new Uint8Array(offset);
+  let at = 0;
+  for (const p of parts) (out.set(p, at), (at += p.length));
+  return out;
+}
 async function loadReport() {
   const h = await readHeader();
+  if (h.error) throw new Error(h.error);
   const bytes = await readLog(h.logSize);
-  const parsed = P.parseLog(bytes);
+  let parsed;
+  rawStream = null;
+  if (h.version >= 6) {
+    const r = await cu.cmd(P.CMD.MEASURE_LOG_INFO, undefined, 8);
+    const info = r.status === P.STATUS.SUCCESS ? P.parseLogInfo(r.data) : null;
+    if (!info) throw new Error("the CU didn't say what its flash log holds");
+    rawStream = await readStream();
+    parsed = P.parseLogV6(P.parseHeader(bytes), info, rawStream);
+    log(
+      `flash log: ${info.state}, ${rawStream.length} bytes, ${parsed.flash.otherEntries} entr(ies) of the interactive log, ${parsed.flash.badEntries} bad`,
+    );
+  } else parsed = P.parseLog(bytes);
   if (parsed.error) throw new Error(parsed.error);
   rawLog = bytes;
   report = { firmware, log: parsed };
@@ -231,7 +267,12 @@ $("readlog").onclick = () =>
 $("clearlog").onclick = () =>
   run("clearing the log", async () => {
     need();
-    if (!confirm("Clear the CU's measurement log?")) return;
+    if (
+      !confirm(
+        "Clear the CU's measurement log? On this firmware the log is shared with the interactive (Hitag) log, so that one is cleared too.",
+      )
+    )
+      return;
     await cu.cmd(P.CMD.MEASURE_CLEAR);
     $("resultbox").hidden = true;
     $("loginfo").textContent = "cleared";
@@ -343,9 +384,12 @@ $("download").onclick = () => {
     return;
   let s = "";
   for (const b of rawLog) s += String.fromCharCode(b);
+  let st = "";
+  if (rawStream) for (const b of rawStream) st += String.fromCharCode(b);
   saveJson(`cu-field-log-${Date.now()}.json`, {
     report,
     logBytes: btoa(s),
+    ...(rawStream ? { streamBytes: btoa(st) } : {}),
   });
 };
 bindCopyButtons();

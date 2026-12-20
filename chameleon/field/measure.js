@@ -2,7 +2,8 @@
 //
 // The firmware (exp/field-measure) stops emulating while it's measuring. When a reader's LF field appears it measures
 // the field in up to three rounds, and when an HF field appears it counts the ISO 14443-A frames the reader sends.
-// The log survives the CU's sleep, so the CU can be taken to a reader on battery and read here afterwards.
+// The log survives the CU's sleep, so the CU can be taken to a reader on battery and read here afterwards. Since log
+// version 6 (firmware 8bed4f79) it lives in flash: it survives a flash and a flat battery too, and keeps every round.
 //
 // The safe part of a report says what kind of field it is. The private part holds the reader's commands decoded to
 // bits and the first bytes of unknown HF frames.
@@ -16,6 +17,8 @@ export const CMD = {
   MEASURE_NOW: 3163,
   MEASURE_CAPTURE: 3164,
   MEASURE_CAPTURE_READ: 3165,
+  MEASURE_LOG_INFO: 3167, // log version 6: the flash log's state
+  MEASURE_LOG_READ: 3168, // log version 6: the flash log's stream, as the interactive log's 3193
 };
 export const STATUS = {
   LF_TAG_OK: 0x40,
@@ -28,7 +31,7 @@ export const MOD_NAMES = ["off", "on (constant load)", "tone (fc/8)"];
 // The Hitag 2 reader-side authentication mode (fm_lf_rec_t.auth_mode / FM_AUTH_*): the length of the reader's command
 // after the tag's UID reply. The firmware reads the frame's length only; it classifies the install, not any secret.
 export const AUTH_MODE = ["none", "pass", "key", "ambiguous"];
-export const LOG_VERSION = 5;
+export const LOG_VERSION = 6;
 
 const NOMINAL_HZ = 125000;
 // ADC counts: below this at p90, LF_RSSI saw no field (FM_FIELD_MIN). With no field, the 1 ms means of two CUs read 40
@@ -71,6 +74,8 @@ const LF_RECS = 12,
   LF_FIELDS = 32,
   HF_FIELDS = 32;
 export const HEADER = 36;
+// Log version 6 adds the counts of what the flash log didn't keep (fm_store_t up to lf_cur).
+export const HEADER_V6 = 44;
 const CAP = 22,
   TIMING = 20 + 3 * CAP + DIPS * 6 + 2, // after carrier_n
   AUTH = TIMING + 8 + RUNS * 2, // after runs[]: the Hitag auth-mode summary (log v4)
@@ -81,14 +86,17 @@ const CAP = 22,
 // Log versions 3 (firmware 132414dc) and 4 (a5c8e8c5) are the same layout without the newer fields at the end of a
 // record, so the page still reads a CU that a tester flashed before version 5 came out. Their timing runs split the
 // field at fractions of its swing, not at an absolute level. levelOf re-reads them.
-const REC_OF = { 3: AUTH, 4: LEVEL, 5: REC };
+// Version 6 keeps version 5's record. Its store holds the header, the LF field, HF field and round in progress.
+const REC_OF = { 3: AUTH, 4: LEVEL, 5: REC, 6: REC };
 export const recSizeOf = (version) => REC_OF[version];
 export const logSize = (version) =>
-  HEADER +
-  LF_RECS * REC_OF[version] +
-  LF_FIELDS * LF_FIELD +
-  HF_FIELDS * HF_FIELD;
-export const LOG_SIZE = logSize(LOG_VERSION);
+  version >= 6
+    ? HEADER_V6 + LF_FIELD + HF_FIELD + REC
+    : HEADER +
+      LF_RECS * REC_OF[version] +
+      LF_FIELDS * LF_FIELD +
+      HF_FIELDS * HF_FIELD;
+export const LOG_SIZE = logSize(5);
 export const REC_SIZE = REC;
 const MAGIC = 0x31425046;
 
@@ -472,6 +480,15 @@ export function parseHeader(bytes) {
     },
     bootReason: v.getUint16(30, true),
     usb: { dropped: v.getUint16(32, true), err: v.getUint16(34, true) },
+    // Log version 6: what the flash log didn't keep.
+    notKept:
+      version >= 6 && bytes.length >= HEADER_V6
+        ? {
+            rounds: v.getUint16(36, true),
+            entries: v.getUint16(38, true),
+            hfEmpty: v.getUint16(40, true),
+          }
+        : null,
   };
 }
 
@@ -483,12 +500,15 @@ export function headerLine(h) {
     t += `; ${h.crash.count} reset(s) by a crash, the last by ${h.crash.kind} in wake ${h.crash.wake}`;
   if (h.usb.dropped)
     t += `; ${h.usb.dropped} USB repl(ies) dropped, last error ${h.usb.err}`;
+  if (h.notKept?.rounds) t += `; ${h.notKept.rounds} round(s) not kept`;
   return t;
 }
 
 export function parseLog(bytes) {
   const h = parseHeader(bytes);
   if (h.error) return h;
+  if (h.version >= 6)
+    return { error: "log version 6 is read from the flash log (parseLogV6)" };
   if (bytes.length < h.logSize)
     return { error: `the log is ${bytes.length} bytes, expected ${h.logSize}` };
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -533,6 +553,198 @@ export function parseLog(bytes) {
         ),
       };
     }),
+  };
+}
+
+// ---------------------------------------------------------------- log version 6: the flash log
+//
+// The CU keeps its results in a flash log it shares with the interactive LF log (the daily's Hitag log): one stream of
+// entries, each a header word (0xA1, its type, its length in words, 0), the payload, and a trailer word (CRC-16/CCITT
+// of everything before it, the length again, 0). The page steps over the interactive log's entries.
+
+const ENTRY_MAGIC = 0xa1;
+const E = { FIRMWARE: 5, ROUND: 16, LF_FIELD: 17, HF_FIELD: 18, STATUS: 19 };
+const REC_LAYOUT = 5,
+  REC_FIXED = 108;
+export const FLASH_STATES = ["?", "erasing", "ready", "full", "broken"];
+const FF = { flashWait: 0x01, abandoned: 0x02 };
+
+// 3168: from a stream offset, at most max bytes.
+export function reqStream(offset, max) {
+  const b = new Uint8Array(6);
+  const v = new DataView(b.buffer);
+  v.setUint32(0, offset, true);
+  v.setUint16(4, max, true);
+  return b;
+}
+// 3168's reply: the offset, the stream's end, then the bytes.
+export function parseStreamReply(d) {
+  if (d.length < 8) return null;
+  const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  return {
+    offset: v.getUint32(0, true),
+    end: v.getUint32(4, true),
+    bytes: d.subarray(8),
+  };
+}
+// 3167's reply (flash_log_info_t).
+export function parseLogInfo(d) {
+  if (d.length < 32) return null;
+  const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  return {
+    format: d[0],
+    state: FLASH_STATES[d[1]] ?? `state ${d[1]}`,
+    recovered: (d[2] & 1) !== 0,
+    eraseLeft: v.getUint16(4, true),
+    recoverBad: v.getUint16(6, true),
+    capacity: v.getUint32(8, true),
+    saved: v.getUint32(12, true),
+    pending: v.getUint32(16, true),
+    ramSize: v.getUint32(20, true),
+    dropped: v.getUint32(24, true),
+  };
+}
+
+function crc16(b, n) {
+  let c = 0xffff;
+  for (let i = 0; i < n; i++) {
+    c ^= b[i] << 8;
+    for (let k = 0; k < 8; k++)
+      c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff;
+  }
+  return c;
+}
+
+// A round entry back into a version 5 record (fm_round.c): the fixed part in three spans, then the arrays' used parts.
+function roundOf(p) {
+  if (p.length < 4 + REC_FIXED || p[0] !== REC_LAYOUT || p[2] !== REC_FIXED)
+    return null;
+  const rec = new Uint8Array(REC);
+  const span1 = TIMING - 2 - DIPS * 6, // up to dips
+    span2 = { at: TIMING - 2, len: 2 + 8 }, // carrier_n up to runs
+    span3 = { at: AUTH, len: REC - LEVEL_DIPS * 6 - AUTH }; // auth_mode up to level_dips
+  let n = 4;
+  rec.set(p.subarray(n, n + span1), 0);
+  n += span1;
+  rec.set(p.subarray(n, n + span2.len), span2.at);
+  n += span2.len;
+  rec.set(p.subarray(n, n + span3.len), span3.at);
+  n += span3.len;
+  const nDips = Math.min(rec[17], DIPS),
+    nRuns = Math.min(rec[TIMING + 5], RUNS),
+    nLevel = Math.min(rec[LEVEL + 4], LEVEL_DIPS);
+  // The entry pads the payload to a whole word.
+  const want = n + 6 * nDips + 2 * nRuns + 6 * nLevel;
+  if (p.length < want || p.length - want > 3) return null;
+  rec.set(p.subarray(n, n + 6 * nDips), span1);
+  n += 6 * nDips;
+  rec.set(p.subarray(n, n + 2 * nRuns), TIMING + 8);
+  n += 2 * nRuns;
+  rec.set(p.subarray(n, n + 6 * nLevel), REC - LEVEL_DIPS * 6);
+  return parseRec(new DataView(rec.buffer), 0, 5);
+}
+
+function hfOf(v, o, bytes) {
+  const dur = (x) => (x === 0xffffffff ? null : x);
+  const bits = v.getUint16(o + 20, true);
+  return {
+    wake: v.getUint16(o, true),
+    tMs: v.getUint32(o + 2, true),
+    durMs: dur(v.getUint32(o + 6, true)),
+    frames: v.getUint16(o + 10, true),
+    reqa: v.getUint16(o + 12, true),
+    wupa: v.getUint16(o + 14, true),
+    other: v.getUint16(o + 16, true),
+    rxErrors: v.getUint16(o + 18, true),
+    otherBits: bits,
+    otherData: Array.from(
+      bytes.subarray(o + 22, o + 22 + Math.min(4, (bits + 7) >> 3)),
+    ),
+  };
+}
+
+// The stream's entries, in order: the field measurement's, and a count of the others.
+export function parseStream(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out = {
+    rounds: [],
+    lfFields: [],
+    hfFields: [],
+    firmwares: [],
+    status: null,
+    bad: 0,
+    other: 0,
+    badRounds: 0,
+  };
+  let pos = 0,
+    inBad = false;
+  while (pos < bytes.length) {
+    const n = pos + 8 <= bytes.length ? 4 * bytes[pos + 2] : 0;
+    const ok =
+      n >= 8 &&
+      bytes[pos] === ENTRY_MAGIC &&
+      pos + n <= bytes.length &&
+      bytes[pos + n - 2] === bytes[pos + 2] &&
+      v.getUint16(pos + n - 4, true) === crc16(bytes.subarray(pos), n - 4);
+    if (!ok) {
+      if (!inBad) out.bad++;
+      inBad = true;
+      pos += 4;
+      continue;
+    }
+    inBad = false;
+    const type = bytes[pos + 1],
+      p = pos + 4,
+      len = n - 8;
+    if (type === E.ROUND) {
+      const r = roundOf(bytes.subarray(p, p + len));
+      if (r) out.rounds.push(r);
+      else out.badRounds++;
+    } else if (type === E.LF_FIELD) {
+      const d = v.getUint32(p + 10, true);
+      out.lfFields.push({
+        number: v.getUint16(p, true),
+        flashWait: (bytes[p + 2] & FF.flashWait) !== 0,
+        abandoned: (bytes[p + 2] & FF.abandoned) !== 0,
+        wake: v.getUint16(p + 4, true),
+        tMs: v.getUint32(p + 6, true),
+        durMs: d === 0xffffffff ? null : d,
+        drops: v.getUint16(p + 14, true),
+      });
+    } else if (type === E.HF_FIELD) {
+      out.hfFields.push({
+        number: v.getUint16(p, true),
+        ...hfOf(v, p + 4, bytes),
+      });
+    } else if (type === E.STATUS) {
+      out.status = parseHeader(bytes.slice(p, p + HEADER_V6));
+    } else if (type === E.FIRMWARE) {
+      let end = p;
+      while (end < p + len && bytes[end]) end++;
+      out.firmwares.push(String.fromCharCode(...bytes.subarray(p, end)));
+    } else {
+      out.other++;
+    }
+    pos += n;
+  }
+  return out;
+}
+
+// A version 6 log: the store's header (3161), the flash log's state (3167) and its stream (3168).
+export function parseLogV6(header, info, stream) {
+  const s = parseStream(stream);
+  return {
+    ...header,
+    rounds: s.rounds,
+    lfFields: s.lfFields,
+    hfFields: s.hfFields,
+    flash: {
+      ...info,
+      firmwares: s.firmwares,
+      badEntries: s.bad,
+      badRounds: s.badRounds,
+      otherEntries: s.other,
+    },
   };
 }
 
@@ -925,6 +1137,28 @@ export function safeMarkdown(r) {
   L.push(
     `- Log: ${r.log.counts.lfFields} LF field(s), ${r.log.counts.lfRecs} LF round(s), ${r.log.counts.hfFields} HF field(s); envelope LF_MOD ${MOD_NAMES[r.log.envMode] ?? r.log.envMode}`,
   );
+  const fl = r.log.flash;
+  if (fl) {
+    const nk = r.log.notKept ?? {};
+    const lost = [
+      nk.rounds
+        ? `${nk.rounds} round(s) not kept (the log was nearly full)`
+        : null,
+      nk.entries ? `${nk.entries} field entr(ies) not kept` : null,
+      nk.hfEmpty
+        ? `${nk.hfEmpty} HF field(s) with no frame counted, not kept (a phone looking for cards makes these)`
+        : null,
+      fl.badEntries
+        ? `${fl.badEntries} entr(ies) skipped for a bad checksum`
+        : null,
+      fl.dropped ? `${fl.dropped} entr(ies) dropped before saving` : null,
+    ].filter(Boolean);
+    L.push(
+      `- Flash log: ${fl.state}, ${Math.round((fl.saved + fl.pending) / 1024)} of ${Math.round(fl.capacity / 1024)} KB used${fl.otherEntries ? `, with ${fl.otherEntries} entr(ies) of the interactive log` : ""}${lost.length ? `; ${lost.join("; ")}` : ""}`,
+    );
+    if (fl.firmwares.length > 1)
+      L.push(`- Firmware changes in the log: ${fl.firmwares.join(", ")}`);
+  }
   const cr = r.log.crash;
   if (cr?.count) {
     const err =

@@ -68,9 +68,8 @@
               show an LF field being measured; green shows an HF field. A red
               flash means the reader's field dropped for a moment. Some readers
               switch their field off all the time, and some only weaken it. The
-              report says which. You can visit more than one reader, but the log
-              keeps only the last 12 LF measurements, and each reader's field is
-              easier to read on its own.
+              report says which. You can visit more than one reader, but each
+              reader's field is easier to read on its own.
             </p>
             <p class="note">
               <b>Hitag readers: check which mode they use.</b> Clear the log in
@@ -93,9 +92,11 @@
           <div class="gap-top">
             <div class="title">3. Read the results</div>
             <p class="note">
-              Plug the CU back in, connect, and read the log. Read it before you
-              flash anything, because a flash clears it. Clear it before
-              measuring a different reader.
+              Plug the CU back in, connect, and read the log. The CU keeps it
+              through sleep, a flat battery and a firmware update. Clear it
+              before you go to a reader, so the report holds one visit. Clearing
+              it also clears the interactive (Hitag) log, which shares its
+              space.
             </p>
             <div class="row">
               <button id="readlog" class="primary">Read the log</button>
@@ -256,12 +257,12 @@
           "../common/cu.js": "../common/cu.js?v=25333b7ec7",
           "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
           "../common/session.js": "../common/session.js?v=e837cc3972",
-          "./measure.js": "./measure.js?v=309d3d050e",
+          "./measure.js": "./measure.js?v=50e2171cc8",
           "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
           "../../common/version.js": "../../common/version.js?v=dc0bc06847"
         }
       }
     </script>
-    <script type="module" src="main.js?v=2d19adaa4a"></script>
+    <script type="module" src="main.js?v=491fc35f90"></script>
   </body>
 </html>
