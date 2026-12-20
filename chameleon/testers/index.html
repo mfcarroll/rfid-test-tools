@@ -35,7 +35,7 @@
             this round. Nobody but me has tested them yet.
           </li>
           <li>
-            <a href="#reader">Reading and emulating LF cards</a>: fixes for the
+            <a href="#reader">Reading and emulating cards</a>: fixes for the
             next round, also untested by anyone else.
           </li>
           <li><a href="#wake">Sleep and wake-up</a>: these need a few days.</li>
@@ -54,16 +54,16 @@
       <section>
         <h2>Flash it</h2>
         <p class="note">
-          Version <code>v2.3.0-150-gdd8612c</code> (2026-12-17 07:47 UTC):
+          Version <code>v2.3.0-209-ga4a1aea</code> (2026-12-19 23:37 UTC):
           upstream <code>main</code> at
           <a
-            href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/05f62948"
-            >05f62948</a
+            href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/6aedee7e"
+            >6aedee7e</a
           >
-          plus all 19 of my open pull requests. Source:
+          plus the 21 pull requests below. Source:
           <a
-            href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-2026-12-13"
-            >test/all-open-prs-2026-12-13</a
+            href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-663634b2"
+            >test/all-open-prs-663634b2</a
           >. #509 and #578 each need one small extra commit to work alongside
           #502. Their items below say what it changes.
         </p>
@@ -75,7 +75,7 @@
         <div id="flash"></div>
         <p class="note gap-top">
           <b>Chameleon Lite:</b> this page flashes the Ultra only. Download
-          <a href="firmware/all-dd8612c9-lite-dfu-app.zip">the Lite build</a>,
+          <a href="firmware/all-663634b2-lite-dfu-app.zip">the Lite build</a>,
           then in the Chameleon Ultra GUI open the device's settings, then
           Firmware management, and choose "Flash .zip FW via DFU". Most items
           below need an Ultra, because the Lite has no LF reader.
@@ -84,7 +84,7 @@
           The firmware above has all these PRs combined, to make testing easier.
           Each PR also has
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-dd8612c9"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-663634b2"
             >its own build</a
           >: upstream <code>main</code> plus that PR alone, for the Ultra and
           the Lite. Use it if a result doesn't pass, to see whether the fault
@@ -118,7 +118,7 @@
           <li>
             The CLI items need the CLI from the test branch:
             <pre class="cmd">
-git clone -b test/all-open-prs-2026-12-13 https://github.com/mfcarroll/ChameleonUltra
+git clone -b test/all-open-prs-663634b2 https://github.com/mfcarroll/ChameleonUltra
 cd ChameleonUltra/software
 uv run script/chameleon_cli_main.py</pre>
           </li>
@@ -380,15 +380,15 @@ uv run script/chameleon_cli_main.py</pre>
       </section>
 
       <section id="reader">
-        <h2>2. Reading and emulating LF cards</h2>
+        <h2>2. Reading and emulating cards</h2>
 
         <p class="note">
           The first three items land together. #504 drives the CU's reader from
           its crystal, #589 makes the CU emulate HID Prox, Paradox and ioProx
-          with bits of the right length, and #590 lets the HID Prox
-          and ioProx readers find a card's bits wherever a read starts. Without
-          all three, one Chameleon often can't read another's HID Prox, Paradox
-          or ioProx emulation. If you have two Chameleons, the
+          with bits of the right length, and #590 lets the HID Prox and ioProx
+          readers find a card's bits wherever a read starts. Without all three,
+          one Chameleon often can't read another's HID Prox, Paradox or ioProx
+          emulation. If you have two Chameleons, the
           <a href="#cuoncu">two-Chameleon check</a> tests all three at once.
         </p>
 
@@ -477,9 +477,10 @@ uv run script/chameleon_cli_main.py</pre>
         </p>
         <ol>
           <li>
-            Read each HID Prox and ioProx card or fob you have 20 times
-            (<code>lf hid prox read</code>, <code>lf ioprox read</code>). Lift
-            it off and put it back now and then.
+            Read each HID Prox and ioProx card or fob you have 20 times (<code
+              >lf hid prox read</code
+            >, <code>lf ioprox read</code>). Lift it off and put it back now and
+            then.
           </li>
           <li>
             Run the same reads with no card, and with a card of another type,
@@ -498,16 +499,43 @@ uv run script/chameleon_cli_main.py</pre>
           the card types, and reads out of tries.
         </p>
 
+        <h3 id="pr591">
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/591"
+            >#591</a
+          >
+          fix(lf): report an ioProx card only after two strictly checked frames
+          agree
+        </h3>
+        <p class="note">
+          The ioProx reader sometimes reported a wrong facility code and card
+          number. A frame read one bit off, or with errors that cancel out, can
+          still pass the frame's checksum. The reader now checks every separator
+          bit, and reports a card only after two frames agree.
+        </p>
+        <ol>
+          <li>
+            Read each ioProx card or fob you have 20 times (<code
+              >lf ioprox read</code
+            >). Lift it off and put it back now and then, at different heights.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> every read that finds a card gives the right number. At
+          the weakest placements a few more reads may find nothing.
+          <b>Fail:</b> a read gives a different number. <b>Report:</b> reads out
+          of tries, and how many gave a wrong number (not the number).
+        </p>
+
         <h3 id="cuoncu">Two Chameleons: one reads the other</h3>
         <p class="note">
-          This checks #504, #589 and #590 together. Both Chameleons
-          need this test firmware. Put one on the other, flat, and pick a spare
-          slot on the emulating one. For each type: set the slot
-          (<code>hw slot type -t HIDProx</code>, then the
-          <code>econfig</code> command below), then switch to another slot and
-          back (<code>hw slot change</code>) so it starts emulating. On the
-          other Chameleon, run the read command 20 times. Then swap the two
-          over and repeat.
+          This checks #504, #589 and #590 together. Both Chameleons need this
+          test firmware. Put one on the other, flat, and pick a spare slot on
+          the emulating one. For each type: set the slot (<code
+            >hw slot type -t HIDProx</code
+          >, then the <code>econfig</code> command below), then switch to
+          another slot and back (<code>hw slot change</code>) so it starts
+          emulating. On the other Chameleon, run the read command 20 times. Then
+          swap the two over and repeat.
         </p>
         <div class="tablewrap">
           <table>
@@ -561,17 +589,16 @@ uv run script/chameleon_cli_main.py</pre>
           enable it (<code>hw slot enable --lf</code>) before you switch slots.
           Both Chameleons need this firmware. A Chameleon on stock firmware
           sends HID Prox, Paradox and ioProx bits at the old lengths: on our
-          bench, with a stock Chameleon emulating, this firmware read HID Prox
-          0 times in 20 and Paradox 0 times in 20.
+          bench, with a stock Chameleon emulating, this firmware read HID Prox 0
+          times in 20 and Paradox 0 times in 20.
         </p>
         <p class="note">
           <b>Pass:</b> every type reads nearly every time, each way. On our
           bench HID Prox, ioProx and Paradox read 20 times in 20 each way, and
-          the others 17 to 20. <b>Fail:</b> any
-          type reads less than half the time, or any read gives a different
-          number. <b>Report:</b> reads out of 20 for each type and each way.
-          A Lite has no LF reader, so with a Lite and an Ultra, run it one way
-          only, with the Lite emulating.
+          the others 17 to 20. <b>Fail:</b> any type reads less than half the
+          time, or any read gives a different number. <b>Report:</b> reads out
+          of 20 for each type and each way. A Lite has no LF reader, so with a
+          Lite and an Ultra, run it one way only, with the Lite emulating.
         </p>
 
         <h3 id="pr555">
@@ -746,7 +773,7 @@ uv run script/chameleon_cli_main.py</pre>
           password set. A write made with the PR's own build,
           <code>pr578</code> from
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-dd8612c9"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-663634b2"
             >the PR builds</a
           >, gets the old default password, as with today's firmware. Reading
           and emulating are the code from the PR in both versions.
@@ -777,6 +804,75 @@ uv run script/chameleon_cli_main.py</pre>
           differ. <b>Report:</b> match or no match, and the format the CU
           showed. Don't post the raw bits.
         </p>
+        <h3 id="pr594">
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/594"
+            >#594</a
+          >
+          feat(lf): add HID Prox formats S12906B and C37
+        </h3>
+        <p class="note">
+          The CU couldn't write or emulate HID Simplex Grinnell 36-bit (S12906B)
+          or Cansec C37 cards by format, and read them as another format or not
+          at all. Both formats are now in the CU's table, laid out as in the
+          Proxmark3. Every S12906B card has FC 217, and every C37 card has OEM
+          40.
+        </p>
+        <ol>
+          <li>
+            Read your own S12906B or C37 card, or a Proxmark3 clone of one
+            (<code>lf hid clone -w S12906b</code> or <code>-w C37</code>), with
+            <code>lf hid prox read</code>.
+          </li>
+          <li>
+            Emulate one on a spare slot (<code
+              >lf hid prox econfig -f S12906B --fc 217 --cn 4242</code
+            >
+            or <code>lf hid prox econfig -f C37 --fc 123 --cn 4242</code>), and
+            read it with a Proxmark3 (<code>lf hid reader</code>) or the reader
+            your card opens.
+          </li>
+          <li>
+            Optional: write one to a T5577 with <code>lf hid prox write</code>,
+            and read the T5577 with a Proxmark3.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> each read shows the right format and numbers.
+          <b>Fail:</b> a read shows another format or other numbers.
+          <b>Report:</b> the format, and reads out of tries.
+        </p>
+
+        <h3 id="pr593">
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/593"
+            >#593</a
+          >
+          fix(hf): power-cycle the NFC peripheral after a reply it may have sent
+          out of step
+        </h3>
+        <p class="note">
+          A CU emulating an HF card could stop answering a reader until it
+          restarted (<a
+            href="https://github.com/RfidResearchGroup/ChameleonUltra/issues/583"
+            >#583</a
+          >). If a field goes away in the middle of a reply, the CU now resets
+          its NFC hardware.
+        </p>
+        <ol>
+          <li>
+            Emulate a MIFARE Classic card on a slot, your own or a test card,
+            and use it on its reader many times.
+          </li>
+          <li>
+            With a Proxmark3 and a slot that holds a card with the default key,
+            run <code>hf mf rdbl --blk 0 -k FFFFFFFFFFFF</code> a few hundred
+            times.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the CU answers every time. <b>Fail:</b> it stops
+          answering until you change slots or restart it. <b>Report:</b> the
+          reader, the tries, and how many times it stopped.
+        </p>
       </section>
 
       <section id="wake">
@@ -796,7 +892,7 @@ uv run script/chameleon_cli_main.py</pre>
           Static on the case, such as taking the CU out of a pocket, could wake
           it with the full wake animation and Bluetooth on. A static wake now
           stays dark and goes back to sleep. A button press or a reader still
-          wakes it as before. This PR includes #514.
+          wakes it as before.
         </p>
         <ol>
           <li>Carry it in a pocket for a few days.</li>
@@ -848,6 +944,33 @@ uv run script/chameleon_cli_main.py</pre>
           CU as normal for a few days and reporting that nothing went wrong is
           still a useful check.
         </p>
+
+        <h3 id="pr597">
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/597"
+            >#597</a
+          >
+          fix: don't sleep while the other band is still emulating
+        </h3>
+        <p class="note">
+          On battery, with a slot that holds both an HF and an LF card, the CU
+          powered off a few seconds after one band's field went away, even while
+          a reader on the other band was still reading it. Each band now keeps
+          the CU awake while its own field is on.
+        </p>
+        <ol>
+          <li>On battery, use a slot that holds an HF card and an LF card.</li>
+          <li>
+            Hold the CU on an LF reader. While it stays there, bring an HF
+            reader (a phone works) to it and take it away again. Then do the
+            reverse: hold it on the HF reader, and bring the LF reader to it and
+            away.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the CU keeps answering the reader that stayed.
+          <b>Fail:</b> it goes dark a few seconds after the other field goes.
+          <b>Report:</b> the two readers, and the result each way.
+        </p>
       </section>
 
       <section id="tested">
@@ -855,53 +978,6 @@ uv run script/chameleon_cli_main.py</pre>
         <p class="note">
           These have reports already. One quick check each shows that they still
           work together with the rest.
-        </p>
-
-        <h3 id="pr514">
-          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/514"
-            >#514</a
-          >
-          fix: respond to a reader faster after waking from sleep
-        </h3>
-        <p class="note">
-          A CU woken by a reader took almost 2 s to answer. It now answers much
-          sooner. The test firmware combines this and #515, which also improves
-          the time to start emulation from sleep, so this test covers the
-          performance aspect of both.
-        </p>
-        <ol>
-          <li>Let the CU go to sleep.</li>
-          <li>Hold it to a reader, LF or HF.</li>
-        </ol>
-        <p class="note">
-          <b>Pass:</b> the reader reads it about as fast as when the CU is
-          awake. It should feel noticeably faster when presented to the reader
-          while asleep. <b>Fail:</b> it's slow or doesn't read.
-          <b>Report:</b> the reader, and a rough time.
-        </p>
-
-        <h3 id="pr515">
-          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/515"
-            >#515</a
-          >
-          fix: start emulation before Bluetooth on boot
-        </h3>
-        <p class="note">
-          After a wake-up the CU now starts emulating first and starts Bluetooth
-          after, so a reader gets an answer at once.
-        </p>
-        <ol>
-          <li>Do the #514 check with an LF card and with an HF card.</li>
-          <li>
-            Let it sleep again, wake it with a button, then connect over
-            Bluetooth from your phone or the GUI. A reader wake starts emulation
-            only, not Bluetooth, on any firmware.
-          </li>
-        </ol>
-        <p class="note">
-          <b>Pass:</b> both cards read at once, and Bluetooth connects.
-          <b>Fail:</b> a slow or missed read, a restart, or no Bluetooth.
-          <b>Report:</b> the cards and readers.
         </p>
 
         <h3 id="pr509">
@@ -919,7 +995,7 @@ uv run script/chameleon_cli_main.py</pre>
           password set. A write made with the PR's own build,
           <code>pr509</code> from
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-dd8612c9"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-663634b2"
             >the PR builds</a
           >, gets the old default password, as with today's firmware. Reading
           and emulating are the code from the PR in both versions.
@@ -937,7 +1013,9 @@ uv run script/chameleon_cli_main.py</pre>
           </li>
           <li>
             Optional: clone it onto a T5577 (<code>lf indala write</code>), and
-            read the clone.
+            read the clone. In the test firmware,
+            <code>lf indala write</code> takes <code>--password</code> and
+            <code>--current-password</code>, as in the #502 item.
           </li>
         </ol>
         <p class="note">
@@ -1059,6 +1137,6 @@ uv run python -c "import sys; sys.path.insert(0, 'script'); import chameleon_com
         }
       }
     </script>
-    <script type="module" src="main.js?v=e63a94d710"></script>
+    <script type="module" src="main.js?v=db3984e0e9"></script>
   </body>
 </html>
