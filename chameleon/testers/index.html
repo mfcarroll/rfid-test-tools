@@ -50,16 +50,16 @@
       <section>
         <h2>Flash it</h2>
         <p class="note">
-          Version <code>v2.3.0-230-g7757383</code> (2026-12-21 01:38 UTC):
+          Version <code>v2.3.0-244-g3c06f23</code> (2026-12-21 05:40 UTC):
           upstream <code>main</code> at
           <a
             href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/d2757aeb"
             >d2757aeb</a
           >
-          plus the 19 pull requests below. Source:
+          plus the 20 pull requests below. Source:
           <a
-            href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-7757383a"
-            >test/all-open-prs-7757383a</a
+            href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-3c06f235"
+            >test/all-open-prs-3c06f235</a
           >.
         </p>
         <p class="note" id="flashprep"></p>
@@ -70,7 +70,7 @@
         <div id="flash"></div>
         <p class="note gap-top">
           <b>Chameleon Lite:</b> this page flashes the Ultra only. Download
-          <a href="firmware/all-7757383a-lite-dfu-app.zip">the Lite build</a>,
+          <a href="firmware/all-3c06f235-lite-dfu-app.zip">the Lite build</a>,
           then in the Chameleon Ultra GUI open the device's settings, then
           Firmware management, and choose "Flash .zip FW via DFU". Most items
           below need an Ultra, because the Lite has no LF reader.
@@ -79,7 +79,7 @@
           The firmware above has all these PRs combined, to make testing easier.
           Each PR also has
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-7757383a"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-3c06f235"
             >its own build</a
           >: upstream <code>main</code> plus that PR alone, for the Ultra and
           the Lite. Use it if a result doesn't pass, to see whether the fault
@@ -113,7 +113,7 @@
           <li>
             The CLI items need the CLI from the test branch:
             <pre class="cmd">
-git clone -b test/all-open-prs-7757383a https://github.com/mfcarroll/ChameleonUltra
+git clone -b test/all-open-prs-3c06f235 https://github.com/mfcarroll/ChameleonUltra
 cd ChameleonUltra/software
 uv run script/chameleon_cli_main.py</pre>
           </li>
@@ -1001,6 +1001,29 @@ uv run python -c "import sys; sys.path.insert(0, 'script'); import chameleon_com
           <b>Pass:</b> it prints your sleep timeout in seconds. <b>Fail:</b> it
           prints <code>None</code> or an error.
         </p>
+
+        <h3 id="pr595">
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/595"
+            >#595</a
+          >
+          fix(cli): clear most of the type errors in the lint-types baseline
+        </h3>
+        <ol>
+          <li>
+            Start the CLI and connect, then run <code>data hexsamples</code>.
+          </li>
+          <li>
+            Run <code>lf sniff</code>, then <code>data hexsamples</code> again.
+          </li>
+          <li>With no card on the CU, run <code>hf mf autopwn</code>.</li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the first <code>data hexsamples</code> says to run
+          <code>lf sniff</code> first. The second prints a row for each 16
+          bytes, up to 32 rows. <code>hf mf autopwn</code> says once that it
+          found no tag. <b>Fail:</b> an error with a traceback, or
+          <code>data hexsamples</code> prints only one row.
+        </p>
       </section>
 
       <details class="fold" id="logbox">
@@ -1021,6 +1044,6 @@ uv run python -c "import sys; sys.path.insert(0, 'script'); import chameleon_com
         }
       }
     </script>
-    <script type="module" src="main.js?v=e9b62e1f86"></script>
+    <script type="module" src="main.js?v=c6910e1c66"></script>
   </body>
 </html>
