@@ -8,13 +8,12 @@ Live at https://mfcarroll.github.io/rfid-test-tools/chameleon/testers/ (Chrome o
 
 ## The build
 
-[`test/all-open-prs-663634b2`](https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-663634b2)
-`663634b2` (`v2.3.0-225-g663634b`): upstream `main` `6aedee7e` and one merge commit per pull request, 21 in all. #509 and
-#578 each have one more commit after their merge, which gives their T5577 writes #502's password flag. Neither pull
-request has that change yet. Whichever of each pair merges second needs it. #590's merge also gives its second HID Prox
-decoder #578's `any_format` flag, which the fix alone doesn't set; whichever of the two merges second needs that line.
+[`test/all-open-prs-7757383a`](https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-7757383a) `7757383a`
+(`v2.3.0-230-g7757383`): upstream `main` `d2757aeb` and one merge commit per pull request, 19 in all. #590's merge also
+gives its second HID Prox decoder #578's `any_format` flag, which the fix alone doesn't set; whichever of the two merges
+second needs that line.
 
-The release [`fw-all-open-prs-663634b2`](https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-663634b2)
+The release [`fw-all-open-prs-7757383a`](https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-7757383a)
 holds the same build and one build per pull request (upstream `main` plus that pull request alone), for the Ultra and
 the Lite, so a tester can tell which pull request a fault comes from.
 

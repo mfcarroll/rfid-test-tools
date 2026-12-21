@@ -10,17 +10,17 @@ $("flashprep").textContent =
 $("flashneeds").textContent = CU_NEEDS;
 addLinkChoice($("linkat"));
 
-// The build: test/all-open-prs-663634b2 on mfcarroll/ChameleonUltra, its version string and commit time in UTC.
+// The build: test/all-open-prs-7757383a on mfcarroll/ChameleonUltra, its version string and commit time in UTC.
 const BUILD = {
-  version: "v2.3.0-225-g663634b",
-  time: "2026-12-20T02:06:41Z",
+  version: "v2.3.0-230-g7757383",
+  time: "2026-12-21T01:38:29Z",
 };
 
 showFooter();
 bindFlashButtons({
   firmware: {
     test: {
-      zip: "firmware/all-663634b2-ultra-dfu-app.zip",
+      zip: "firmware/all-7757383a-ultra-dfu-app.zip",
       name: `the test firmware ${BUILD.version}`,
       label: `Flash the test firmware (${buildText(BUILD)})`,
     },

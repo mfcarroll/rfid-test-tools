@@ -31,17 +31,13 @@
         <h2>What to test first</h2>
         <ol>
           <li>
-            <a href="#now">Needed now</a>: fixes the maintainers are reviewing
-            this round. Nobody but me has tested them yet.
-          </li>
-          <li>
-            <a href="#reader">Reading and emulating cards</a>: fixes for the
-            next round, also untested by anyone else.
+            <a href="#reader">Reading and emulating cards</a>: nobody but me has
+            tested these yet.
           </li>
           <li><a href="#wake">Sleep and wake-up</a>: these need a few days.</li>
           <li>
             <a href="#tested">Already tested by others</a>: a quick check that
-            they still work alongside the rest.
+            #506 still works alongside the rest.
           </li>
           <li><a href="#cli">Small CLI fixes</a>: about a minute each.</li>
         </ol>
@@ -54,18 +50,17 @@
       <section>
         <h2>Flash it</h2>
         <p class="note">
-          Version <code>v2.3.0-225-g663634b</code> (2026-12-20 02:06 UTC):
+          Version <code>v2.3.0-230-g7757383</code> (2026-12-21 01:38 UTC):
           upstream <code>main</code> at
           <a
-            href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/6aedee7e"
-            >6aedee7e</a
+            href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/d2757aeb"
+            >d2757aeb</a
           >
-          plus the 21 pull requests below. Source:
+          plus the 19 pull requests below. Source:
           <a
-            href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-663634b2"
-            >test/all-open-prs-663634b2</a
-          >. #509 and #578 each need one small extra commit to work alongside
-          #502. Their items below say what it changes.
+            href="https://github.com/mfcarroll/ChameleonUltra/tree/test/all-open-prs-7757383a"
+            >test/all-open-prs-7757383a</a
+          >.
         </p>
         <p class="note" id="flashprep"></p>
         <p class="note" id="flashneeds"></p>
@@ -75,7 +70,7 @@
         <div id="flash"></div>
         <p class="note gap-top">
           <b>Chameleon Lite:</b> this page flashes the Ultra only. Download
-          <a href="firmware/all-663634b2-lite-dfu-app.zip">the Lite build</a>,
+          <a href="firmware/all-7757383a-lite-dfu-app.zip">the Lite build</a>,
           then in the Chameleon Ultra GUI open the device's settings, then
           Firmware management, and choose "Flash .zip FW via DFU". Most items
           below need an Ultra, because the Lite has no LF reader.
@@ -84,7 +79,7 @@
           The firmware above has all these PRs combined, to make testing easier.
           Each PR also has
           <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-663634b2"
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-7757383a"
             >its own build</a
           >: upstream <code>main</code> plus that PR alone, for the Ultra and
           the Lite. Use it if a result doesn't pass, to see whether the fault
@@ -118,7 +113,7 @@
           <li>
             The CLI items need the CLI from the test branch:
             <pre class="cmd">
-git clone -b test/all-open-prs-663634b2 https://github.com/mfcarroll/ChameleonUltra
+git clone -b test/all-open-prs-7757383a https://github.com/mfcarroll/ChameleonUltra
 cd ChameleonUltra/software
 uv run script/chameleon_cli_main.py</pre>
           </li>
@@ -194,7 +189,7 @@ uv run script/chameleon_cli_main.py</pre>
                 <td><code>lf viking clone --cn 1A2B3C4D</code></td>
               </tr>
               <tr>
-                <td>Indala (for #509)</td>
+                <td>Indala</td>
                 <td><code>lf indala clone --fc 123 --cn 1337</code></td>
               </tr>
             </tbody>
@@ -271,7 +266,7 @@ uv run script/chameleon_cli_main.py</pre>
         <p class="note">
           Jablotron and Paradox take the card's data in hex. The two above are
           the made-up cards from the Proxmark3 table. Add <code>-h</code> to any
-          command to see its options. Writing with the CU is also the #502 test.
+          command to see its options.
         </p>
         <p class="note">
           The CU reads the Proxmark3's made-up Indala card right, but adds that
@@ -286,101 +281,8 @@ uv run script/chameleon_cli_main.py</pre>
         </p>
       </section>
 
-      <section id="now">
-        <h2>1. Needed now</h2>
-
-        <h3 id="pr506">
-          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/506"
-            >#506</a
-          >
-          fix(lf): pause BLE advertising during LF reader commands
-        </h3>
-        <p class="note">
-          Bluetooth advertising briefly drops the CU's LF field. HID Prox,
-          ioProx, Jablotron, Paradox and Pyramid reads then sometimes fail or
-          give a wrong number. The CU now stops advertising bluetooth while it
-          reads a tag.
-        </p>
-        <ol>
-          <li>Connect over USB, with nothing connected over Bluetooth.</li>
-          <li>
-            Read a HID Prox, ioProx, Jablotron, Paradox or Pyramid card 10+
-            times (<code>lf hid prox read</code>, <code>lf ioprox read</code>,
-            <code>lf jablotron read</code>, <code>lf paradox read</code>,
-            <code>lf pyramid read</code>). A <a href="#cards">test card</a> of
-            one of these types works too.
-          </li>
-          <li>
-            Try copying a card with the CU's button a few times (a long press on
-            A, unless you've changed the button settings). First set the active
-            slot to the card's type (for example
-            <code>hw slot type -t HIDProx</code>): the button only looks for a
-            card of the slot's own type, and blinks red if it finds none.
-          </li>
-          <li>
-            Afterwards, check that your phone or the GUI still finds the CU over
-            Bluetooth and connects.
-          </li>
-        </ol>
-        <p class="note">
-          <b>Pass:</b> every read gives the same, correct card number, and
-          Bluetooth works afterwards. <b>Fail:</b> a read gives a different
-          number, many reads fail, or the CU stops showing up over Bluetooth.
-          <b>Report:</b> the card type, and how many reads were right, failed or
-          wrong.
-        </p>
-
-        <h3 id="pr502">
-          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/502"
-            >#502</a
-          >
-          feat(lf): make T55xx password protection an explicit opt-in
-        </h3>
-        <p class="note">
-          Until now, every T5577 clone the CU wrote got a password, without
-          saying so. Other tools then can't rewrite the tag. Now a clone gets a
-          password only if you ask for one. The fix also now covers Paradox, so
-          please try a Paradox clone if you can.
-        </p>
-        <ol>
-          <li>
-            Clone a card onto a T5577 the way you usually do: the GUI, the CLI
-            (<code>lf em 410x write</code>, <code>lf hid prox write</code>,
-            <code>lf paradox write</code>, <code>lf clone</code> and the others)
-            or the CU's button.
-          </li>
-          <li>
-            Read the T5577 with the CU, and with a Proxmark3 (<code
-              >lf search</code
-            >) or a Flipper if you have one.
-          </li>
-          <li>Write something else onto the same T5577, with any tool.</li>
-          <li>
-            Optional, with the test branch's CLI: clone with
-            <code>--password</code> and 8 hex digits of your choice. Check that
-            other tools can't rewrite the tag. Then write it again with
-            <code>--current-password</code> and the same digits, and without
-            <code>--password</code>. The tag is then open again.
-          </li>
-        </ol>
-        <p class="note">
-          <b>Pass:</b> the clone reads right everywhere and can be rewritten.
-          With <code>--password</code> the tag stays locked until you remove the
-          password. <b>Fail:</b> a clone you made without asking for a password
-          ends up locked. <b>Report:</b> what you cloned with (GUI, CLI or
-          button), the card type, and whether the tag could be rewritten.
-        </p>
-        <p class="note">
-          In the official GUI today, a key you type into the key field isn't set
-          as a password on this firmware. The GUI side of this PR is
-          <a href="https://github.com/GameTec-live/ChameleonUltraGUI/pull/1016"
-            >ChameleonUltraGUI #1016</a
-          >.
-        </p>
-      </section>
-
       <section id="reader">
-        <h2>2. Reading and emulating cards</h2>
+        <h2>1. Reading and emulating cards</h2>
 
         <p class="note">
           The first three items land together. #504 drives the CU's reader from
@@ -765,19 +667,6 @@ uv run script/chameleon_cli_main.py</pre>
           format could come out as a different card. The CU now stores the
           card's exact bits.
         </p>
-        <p class="note">
-          <b>Note: the test firmware differs from the PR slightly:</b> one extra
-          commit gives this PR's T5577 writes the no-password default from #502,
-          the same edit that will be necessary once #578 and #502 both merge.
-          That means a T5577 clone made with the test firmware does not get a
-          password set. A write made with the PR's own build,
-          <code>pr578</code> from
-          <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-663634b2"
-            >the PR builds</a
-          >, gets the old default password, as with today's firmware. Reading
-          and emulating are the code from the PR in both versions.
-        </p>
         <ol>
           <li>
             Read a HID Prox card, or a HID Prox <a href="#cards">test card</a>,
@@ -876,7 +765,7 @@ uv run script/chameleon_cli_main.py</pre>
       </section>
 
       <section id="wake">
-        <h2>3. Sleep and wake-up</h2>
+        <h2>2. Sleep and wake-up</h2>
         <p class="note">
           Carry the CU on battery as usual for a few days, and note anything
           odd.
@@ -974,62 +863,57 @@ uv run script/chameleon_cli_main.py</pre>
       </section>
 
       <section id="tested">
-        <h2>4. Already tested by others</h2>
+        <h2>3. Already tested by others</h2>
         <p class="note">
-          These have reports already. One quick check each shows that they still
-          work together with the rest.
+          #506 has a tester's report already. One quick check shows that #506
+          still works alongside the rest.
         </p>
 
-        <h3 id="pr509">
-          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/509"
-            >#509</a
+        <h3 id="pr506">
+          <a href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/506"
+            >#506</a
           >
-          feat(lf): Indala 64-bit read, emulate and T55xx clone
+          fix(lf): pause BLE advertising during LF reader commands
         </h3>
-        <p class="note">Adds Indala cards: read, emulate and clone.</p>
         <p class="note">
-          <b>Note: the test firmware differs from the PR slightly:</b> one extra
-          commit gives this PR's T5577 write the no-password default from #502,
-          the same edit that will be necessary once #509 and #502 both merge.
-          That means a T5577 clone made with the test firmware does not get a
-          password set. A write made with the PR's own build,
-          <code>pr509</code> from
-          <a
-            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-all-open-prs-663634b2"
-            >the PR builds</a
-          >, gets the old default password, as with today's firmware. Reading
-          and emulating are the code from the PR in both versions.
+          Bluetooth advertising briefly drops the CU's LF field. HID Prox,
+          ioProx, Indala, Jablotron, Paradox and Pyramid reads then sometimes
+          fail or give a wrong number. The CU now stops advertising bluetooth
+          while it reads a tag.
         </p>
         <ol>
+          <li>Connect over USB, with nothing connected over Bluetooth.</li>
           <li>
-            Read an Indala card (<code>lf indala read</code>), or a
-            <a href="#cards">test card</a> of the made-up FC 123, card 1337.
+            Read a HID Prox, ioProx, Indala, Jablotron, Paradox or Pyramid card
+            10+ times (<code>lf hid prox read</code>,
+            <code>lf ioprox read</code>, <code>lf indala read</code>,
+            <code>lf jablotron read</code>, <code>lf paradox read</code>,
+            <code>lf pyramid read</code>). A <a href="#cards">test card</a> of
+            one of these types works too.
           </li>
           <li>
-            Emulate the card. If it's your own card, hold the CU to the reader
-            it opens: that's the best test. With the made-up card, read the CU
-            with a Proxmark3 (<code>lf indala reader</code>) or a Flipper Zero
-            instead.
+            Try copying a card with the CU's button a few times (a long press on
+            A, unless you've changed the button settings). First set the active
+            slot to the card's type (for example
+            <code>hw slot type -t HIDProx</code>): the button only looks for a
+            card of the slot's own type, and blinks red if it finds none.
           </li>
           <li>
-            Optional: clone it onto a T5577 (<code>lf indala write</code>), and
-            read the clone. In the test firmware,
-            <code>lf indala write</code> takes <code>--password</code> and
-            <code>--current-password</code>, as in the #502 item.
+            Afterwards, check that your phone or the GUI still finds the CU over
+            Bluetooth and connects.
           </li>
         </ol>
         <p class="note">
-          <b>Pass:</b> the CU reads the card's number right every time, your own
-          card's emulation opens its reader, or the Proxmark3 or Flipper reads
-          the emulated card's number right, and a clone reads back as the same
-          card. <b>Fail:</b> a wrong number, a missed read, or a clone that
-          reads differently. <b>Report:</b> the reader or device, and reads out
-          of tries for each step.
+          <b>Pass:</b> every read gives the same, correct card number, and
+          Bluetooth works afterwards. <b>Fail:</b> a read gives a different
+          number, many reads fail, or the CU stops showing up over Bluetooth.
+          <b>Report:</b> the card type, and how many reads were right, failed or
+          wrong.
         </p>
       </section>
 
       <section id="cli">
-        <h2>5. Small CLI fixes</h2>
+        <h2>4. Small CLI fixes</h2>
         <p class="note">
           Each needs the CLI from the test branch (see "Before you start").
         </p>
@@ -1137,6 +1021,6 @@ uv run python -c "import sys; sys.path.insert(0, 'script'); import chameleon_com
         }
       }
     </script>
-    <script type="module" src="main.js?v=db3984e0e9"></script>
+    <script type="module" src="main.js?v=e9b62e1f86"></script>
   </body>
 </html>
