@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CU FSK2a loop</title>
+    <style>
+      textarea {
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+        font:
+          13px ui-monospace,
+          monospace;
+      }
+    </style>
+    <link rel="stylesheet" href="../../common/style.css?v=b061c139f7" />
+  </head>
+  <body>
+    <main id="app" data-state="connect">
+      <a class="back" href="../../">← RFID test tools</a>
+      <h1>Chameleon Ultra FSK2a loop (experimental)</h1>
+      <p class="sub">
+        Emulate a T5577 tag that sends FSK2a at RF/50 in a loop of a run of
+        zeros, a run of ones and up to 96 data bits, such as a 7-block tag whose
+        last block is all zeros. Enter the data bits, or paste the tag's blocks
+        and let the page find them, and load the loop into a slot.
+      </p>
+
+      <section class="flow" aria-live="polite">
+        <div class="only-connect">
+          <h2>Connect your Chameleon Ultra</h2>
+          <p class="note">
+            This page requires Chrome or Edge on a computer. Use USB, and close
+            anything else using the CU, such as the CU app or the Python CLI.
+          </p>
+          <div class="row gap-top">
+            <button id="connect" class="primary">Connect CU</button>
+            <span id="connectinfo" class="note"></span>
+          </div>
+          <div class="row gap-top">
+            <button id="continue" class="primary" hidden>Continue</button>
+          </div>
+        </div>
+
+        <div class="only-ready">
+          <div>
+            <div class="title">Chameleon Ultra</div>
+            <div class="row">
+              <span class="note" id="fwinfo">Checking the firmware…</span>
+              <button id="reconnect">Reconnect</button>
+            </div>
+          </div>
+
+          <div class="gap-top">
+            <div class="title">From T5577 blocks (optional)</div>
+            <p class="note">
+              Paste blocks 1 to the tag's max block, 8 hex digits each, in
+              order. Leave out block 0. The page finds the run of zeros, the run
+              of ones and the data bits, and fills in the fields below.
+            </p>
+            <textarea
+              id="blocks"
+              rows="3"
+              spellcheck="false"
+              autocomplete="off"
+            ></textarea>
+            <div class="row gap-top">
+              <button id="useBlocks">Use these blocks</button>
+              <span id="blockinfo" class="note"></span>
+            </div>
+          </div>
+
+          <div class="gap-top">
+            <div class="title">The loop</div>
+            <label
+              >Data bits
+              <textarea
+                id="frame"
+                rows="2"
+                spellcheck="false"
+                autocomplete="off"
+              ></textarea>
+            </label>
+            <div class="row gap-top">
+              <label
+                >as
+                <select id="format">
+                  <option value="hex">hex</option>
+                  <option value="bin">binary</option>
+                </select></label
+              >
+              <label
+                >Bits to use
+                <input id="nbits" type="number" min="1" max="96" value="94"
+              /></label>
+            </div>
+            <div class="row gap-top">
+              <label
+                >Zeros first
+                <input id="zeros" type="number" min="0" max="255" value="32"
+              /></label>
+              <label
+                >then ones
+                <input id="ones" type="number" min="0" max="255" value="4"
+              /></label>
+              <label
+                ><input id="manchester" type="checkbox" checked /> Send each
+                data bit as a Manchester pair (1 as 10, 0 as 01)</label
+              >
+            </div>
+            <p class="note gap-top" id="preview"></p>
+            <p class="note">
+              Leave Bits to use empty to use every bit given. 94 bits take 24
+              hex digits, and the last 2 bits are dropped.
+            </p>
+          </div>
+
+          <div class="gap-top">
+            <div class="title">Load</div>
+            <div class="row">
+              <label
+                >Slot
+                <select id="slot"></select
+              ></label>
+              <button id="load" class="primary" disabled>
+                Load into the slot
+              </button>
+            </div>
+            <p class="note gap-top" id="loadinfo"></p>
+          </div>
+        </div>
+
+        <div class="aside">
+          <div class="small"><b>Firmware</b></div>
+          <p class="note">
+            The loop needs the page's test firmware. Flashing replaces the CU's
+            firmware and keeps its slots. Stock firmware doesn't have this tag
+            type, so before flashing stock, put another card in the slot that
+            holds the loop.
+          </p>
+          <div id="flash"></div>
+        </div>
+      </section>
+
+      <details class="fold" id="logbox">
+        <summary><h2>Log</h2></summary>
+        <pre id="log"></pre>
+      </details>
+      <footer id="footer"></footer>
+    </main>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "../common/ble.js": "../common/ble.js?v=af8bf6900e",
+          "../common/cu.js": "../common/cu.js?v=25333b7ec7",
+          "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
+          "../common/session.js": "../common/session.js?v=e837cc3972",
+          "../common/slots.js": "../common/slots.js?v=ca14c3948d",
+          "./loop.js": "./loop.js?v=45042d8ae5",
+          "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
+          "../../common/version.js": "../../common/version.js?v=dc0bc06847"
+        }
+      }
+    </script>
+    <script type="module" src="main.js?v=1fcdc80855"></script>
+  </body>
+</html>
