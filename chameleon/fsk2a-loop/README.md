@@ -19,8 +19,10 @@ makes 224 bits, the length of 7 blocks.
 
 There are two ways to fill in the fields:
 
-- **Data bits.** Enter them in hex or binary, with the number of bits to use. 94 bits take 24 hex digits, and the
-  page drops the last 2 bits.
+- **Data bits (before Manchester coding).** Enter them in hex or binary, with the number of bits to use. 94 bits
+  take 24 hex digits, and the page drops the last 2 bits. If Manchester pair is ticked, the CU sends twice as many
+  bits. For comparison, a standard Paradox frame is 96 bits on air (4 zeros, 4 ones and 88 Manchester bits) and
+  holds 44 data bits.
 - **T5577 blocks.** Paste blocks 1 to the tag's max block, 8 hex digits each, then press Use these blocks. The page
   joins the blocks in the order the tag sends them. It then finds the longest run of zeros that has a run of ones
   after it, and Manchester pairs after that. If no position gives Manchester pairs, it takes the rest as plain bits.

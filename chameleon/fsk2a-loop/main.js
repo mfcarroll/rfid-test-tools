@@ -73,7 +73,7 @@ function describe(l) {
   // RF/50 at 125 kHz: 0.4 ms a bit
   return (
     `${n}-bit loop: ${l.zeros} zeros, ${l.ones} ones, then ${l.data.length} data bits` +
-    `${l.manchester ? " as Manchester pairs" : ""}. One loop takes ${(n * 0.4).toFixed(1)} ms.`
+    `${l.manchester ? `, sent as ${2 * l.data.length} Manchester bits` : ""}. One loop takes ${(n * 0.4).toFixed(1)} ms.`
   );
 }
 

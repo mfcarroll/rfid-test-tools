@@ -75,7 +75,7 @@
           <div class="gap-top">
             <div class="title">The loop</div>
             <label
-              >Data bits
+              >Data bits (before Manchester coding)
               <textarea
                 id="frame"
                 rows="2"
@@ -111,10 +111,42 @@
               >
             </div>
             <p class="note gap-top" id="preview"></p>
-            <p class="note">
-              Leave Bits to use empty to use every bit given. 94 bits take 24
-              hex digits, and the last 2 bits are dropped.
-            </p>
+            <dl class="options-list">
+              <dt>Data bits</dt>
+              <dd>
+                The data the loop carries, before Manchester coding. If
+                Manchester pair is ticked, the CU sends twice as many bits. For
+                comparison, a standard Paradox frame is 96 bits on air and holds
+                44 data bits.
+              </dd>
+              <dt>as</dt>
+              <dd>
+                Whether the data bits are in hex or in binary (0s and 1s).
+              </dd>
+              <dt>Bits to use</dt>
+              <dd>
+                How many of the data bits to send, counted from the start. Hex
+                gives bits in fours, so 94 bits take 24 hex digits, and Bits to
+                use set to 94 drops the last 2. If the field is empty, the CU
+                sends every bit given.
+              </dd>
+              <dt>Zeros first</dt>
+              <dd>
+                The run of zeros at the start of each loop. An empty T5577 block
+                gives 32. Standard Paradox starts with 4.
+              </dd>
+              <dt>then ones</dt>
+              <dd>
+                The run of ones after the zeros. Standard Paradox has 4. A
+                reader finds the start of the loop from these two runs.
+              </dd>
+              <dt>Manchester pair</dt>
+              <dd>
+                If ticked, the CU sends each data bit as two bits, 1 as 10 and 0
+                as 01. Tick it if the blocks after the ones hold only the hex
+                digits 5, 6, 9 and A.
+              </dd>
+            </dl>
           </div>
 
           <div class="gap-top">
@@ -128,7 +160,12 @@
                 Load into the slot
               </button>
             </div>
-            <p class="note gap-top" id="loadinfo"></p>
+            <p class="note gap-top">
+              Load into the slot replaces the slot's LF card with the loop and
+              makes the slot active. The page then reads the slot back and
+              checks that it holds what the page sent.
+            </p>
+            <p class="note" id="loadinfo"></p>
           </div>
         </div>
 
@@ -165,6 +202,6 @@
         }
       }
     </script>
-    <script type="module" src="main.js?v=1fcdc80855"></script>
+    <script type="module" src="main.js?v=b97eebe20e"></script>
   </body>
 </html>
