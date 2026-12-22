@@ -227,7 +227,9 @@
             on, and a field that stays on swaps every two frames. A reader that
             reads only one of them still gets two whole frames of it. Auto
             learns the reader's frequency from short looks while it plays, so
-            the card never pauses, and it relearns at a different reader.
+            the card never pauses, and it relearns at a different reader. Once a
+            field's looks have confirmed the reader, or learned a new one,
+            stock's turns in that field also keep time with the reader.
           </li>
           <li>
             <b>stock</b>: the CU switches a load across its coil, like a real
@@ -348,7 +350,7 @@
     <script type="importmap">
       {
         "imports": {
-          "./auto.js": "./auto.js?v=5f3befe190",
+          "./auto.js": "./auto.js?v=9e7aed07cd",
           "../common/ble.js": "../common/ble.js?v=af8bf6900e",
           "../common/cu.js": "../common/cu.js?v=25333b7ec7",
           "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
@@ -363,6 +365,6 @@
         }
       }
     </script>
-    <script type="module" src="main.js?v=a49504a0fb"></script>
+    <script type="module" src="main.js?v=4f2cf2c75a"></script>
   </body>
 </html>

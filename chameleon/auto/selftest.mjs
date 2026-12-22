@@ -1,5 +1,5 @@
 // node selftest.mjs: checks auto.js's 3130 parser on a made-up reply in the test firmware's layout (exp/phase-learn
-// fbb56196, lf_tag_em_quick_status()): version 2, the quick-trim part, then the test records 0x51 to 0x5C.
+// 90a2f7c3, lf_tag_em_quick_status()): version 2, the quick-trim part, then the test records 0x51 to 0x5C.
 import assert from "node:assert/strict";
 import * as A from "./auto.js";
 
@@ -38,7 +38,7 @@ for (let k = 0; k < 4; k++) u16(0);
 const log = [];
 for (let k = 0; k < 16; k++) log.push([0, 0, 0]);
 log[0] = [1 | (1 << 4), 126, 0]; // started on U1, 1 swap
-log[1] = [0, 127, 160];
+log[1] = [2, 127, 160]; // started on stock, a stock turn trimmed
 log[2] = [1, 125, 161];
 for (let i = 0; i < 16; i++) {
   const [f, ms, gap] = log[(3 + i) % 16];
@@ -54,11 +54,17 @@ assert.equal(m.slots[0].learned, true);
 assert.deepEqual(m.auto, { stockFields: 5, u1Fields: 7, swaps: 3 });
 assert.equal(m.autoLog.total, 3);
 assert.deepEqual(
-  m.autoLog.fields.map((f) => [f.startU1, f.swaps, f.ms, f.gapMs]),
+  m.autoLog.fields.map((f) => [
+    f.startU1,
+    f.stockTrimmed,
+    f.swaps,
+    f.ms,
+    f.gapMs,
+  ]),
   [
-    [true, 1, 126, 0],
-    [false, 0, 127, 160],
-    [true, 0, 125, 161],
+    [true, false, 1, 126, 0],
+    [false, true, 0, 127, 160],
+    [true, false, 0, 125, 161],
   ],
 );
 assert.equal(A.presetName(0xd7), "auto + exact bits + fast start");

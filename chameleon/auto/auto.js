@@ -4,7 +4,8 @@
 // The test firmware (fork branch exp/phase-learn) adds mode 3 to the quick-trim modes. An auto slot learns the
 // reader's frequency from short looks while it plays, with no pause in the card. Its fields take turns between two
 // drives: U1 at the learned trim, and stock (LF_MOD). Each field starts on the drive the field before didn't start on,
-// and a field that stays on swaps drive every two frames. The firmware writes auto as 0xd7, with the quick learn and
+// and a field that stays on swaps drive every two frames. A stock turn plays at the learned trim once the field's
+// looks have confirmed or learned the reader. The firmware writes auto as 0xd7, with the quick learn and
 // recheck flags set. A slot with no preset set plays its type's default: 0xd7 for HID Prox, stock for ioProx.
 
 import { EXACT_BITS, UNSET, FSK_TYPES, lfName } from "../common/fsk.js";
@@ -83,6 +84,7 @@ export function parseQuick(d) {
         const e = o + 5 + 5 * i;
         fields.push({
           startU1: (d[e] & 1) !== 0,
+          stockTrimmed: (d[e] & 2) !== 0,
           swaps: d[e] >> 4,
           ms: v.getUint16(e + 1),
           gapMs: v.getUint16(e + 3),
@@ -101,7 +103,7 @@ export function parseQuick(d) {
 
 // One of auto's fields, as text.
 export const autoFieldText = (f) =>
-  `${(f.ms / 1000).toFixed(2)} s, started on ${f.startU1 ? "the drive" : "stock"}, ${f.swaps} swap${f.swaps === 1 ? "" : "s"}, ${(f.gapMs / 1000).toFixed(2)} s after the field before`;
+  `${(f.ms / 1000).toFixed(2)} s, started on ${f.startU1 ? "the drive" : "stock"}, ${f.swaps} swap${f.swaps === 1 ? "" : "s"}${f.stockTrimmed ? ", stock trimmed" : ""}, ${(f.gapMs / 1000).toFixed(2)} s after the field before`;
 
 // Plain text for pasting into a chat: one line per slot that matters, then the last fields.
 export function report(r, firmware, more) {
