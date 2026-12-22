@@ -1,0 +1,143 @@
+// The auto field test: the quick-trim presets (../quicktrim/quicktrim.js) plus mode 3, auto, and auto's record of
+// its last fields. No DOM, no Web Serial in here.
+//
+// The test firmware (fork branch exp/phase-learn) adds mode 3 to the quick-trim modes. An auto slot learns the
+// reader's frequency from short looks while it plays, with no pause in the card. Its fields take turns between two
+// drives: U1 at the learned trim, and stock (LF_MOD). Each field starts on the drive the field before didn't start on,
+// and a field that stays on swaps drive every two frames. The firmware writes auto as 0xd7, with the quick learn and
+// recheck flags set. A slot with no preset set plays its type's default: 0xd7 for HID Prox, stock for ioProx.
+
+import { EXACT_BITS, UNSET, FSK_TYPES, lfName } from "../common/fsk.js";
+import * as Q from "../quicktrim/quicktrim.js";
+export {
+  fieldText,
+  quickText,
+  farOff,
+  CMD_QUICK,
+} from "../quicktrim/quicktrim.js";
+import { fieldText, quickText, farOff } from "../quicktrim/quicktrim.js";
+
+export const AUTO = 3;
+export const DEFAULT =
+  AUTO | Q.QUICK_LEARN | Q.RECHECK | EXACT_BITS | Q.FAST_START; // 0xd7
+export const QUICK_DEFAULT = Q.DEFAULT; // 0xd6
+
+export const isAuto = (p) => (p & 3) === AUTO;
+// Auto and quick learn both learn the reader.
+export const learns = (p) => (p & 3) >= 2;
+
+// The choices offered: auto first, then the quick-trim page's.
+export const CHOICES = [DEFAULT, ...Q.CHOICES];
+
+export const presetName = (p) =>
+  isAuto(p)
+    ? "auto" +
+      (p & EXACT_BITS ? " + exact bits" : "") +
+      (p & Q.FAST_START ? " + fast start" : "")
+    : Q.presetName(p);
+// A slot nickname for a preset, e.g. "HID Prox auto+x+f" (the CU allows 32 bytes).
+export const presetNick = (lfType, p) =>
+  isAuto(p)
+    ? `${lfName(lfType)} auto${p & EXACT_BITS ? "+x" : ""}${p & Q.FAST_START ? "+f" : ""}`
+    : Q.presetNick(lfType, p);
+
+// Test plans, in the order the modes go into slots. Slot 1 auto, the default. Slot 2 quick learn with the recheck,
+// the U1 drive alone. Slot 3 stock with the same timing. The 4-slot plan adds plain stock.
+export const PLANS = {
+  3: [DEFAULT, QUICK_DEFAULT, EXACT_BITS | Q.FAST_START],
+  4: [DEFAULT, QUICK_DEFAULT, EXACT_BITS | Q.FAST_START, 0],
+};
+
+// Command 3130's reply: the quick-trim layout, then test records, each a tag byte and a fixed length. The page reads
+// 0x57 (auto's counts) and 0x5B (auto's last 16 fields) and skips the rest.
+const QUICK_LEN = 2 + 8 * 27 + 4 + 8 * 20;
+const TAIL_LEN = {
+  0x51: 15,
+  0x52: 24,
+  0x53: 9,
+  0x56: 3,
+  0x57: 9,
+  0x58: 5,
+  0x59: 3,
+  0x5b: 85,
+  0x5c: 245,
+};
+const AUTO_LOG_N = 16;
+
+export function parseQuick(d) {
+  const more = Q.parseQuick(d.subarray(0, Math.min(d.length, QUICK_LEN)));
+  const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  for (let o = QUICK_LEN; o < d.length;) {
+    const len = TAIL_LEN[d[o]];
+    if (!len || o + len > d.length) break;
+    if (d[o] === 0x57)
+      more.auto = {
+        stockFields: v.getUint16(o + 3),
+        u1Fields: v.getUint16(o + 5),
+        swaps: v.getUint16(o + 7),
+      };
+    if (d[o] === 0x5b) {
+      const total = v.getUint32(o + 1);
+      const fields = [];
+      for (let i = 0; i < AUTO_LOG_N; i++) {
+        const e = o + 5 + 5 * i;
+        fields.push({
+          startU1: (d[e] & 1) !== 0,
+          swaps: d[e] >> 4,
+          ms: v.getUint16(e + 1),
+          gapMs: v.getUint16(e + 3),
+        });
+      }
+      // Oldest first. Until 16 fields have ended, the first entries are empty.
+      more.autoLog = {
+        total,
+        fields: fields.slice(AUTO_LOG_N - Math.min(total, AUTO_LOG_N)),
+      };
+    }
+    o += len;
+  }
+  return more;
+}
+
+// One of auto's fields, as text.
+export const autoFieldText = (f) =>
+  `${(f.ms / 1000).toFixed(2)} s, started on ${f.startU1 ? "the drive" : "stock"}, ${f.swaps} swap${f.swaps === 1 ? "" : "s"}, ${(f.gapMs / 1000).toFixed(2)} s after the field before`;
+
+// Plain text for pasting into a chat: one line per slot that matters, then the last fields.
+export function report(r, firmware, more) {
+  const lines = [`CU firmware ${firmware}, active slot ${r.active + 1}`];
+  for (const s of r.slots) {
+    if (!FSK_TYPES.has(s.lfType) && !s.fields) continue;
+    let l = `slot ${s.slot + 1}: ${lfName(s.lfType)}, ${presetName(s.preset)}${s.stored === UNSET ? " (default)" : ""}, fields seen ${s.fields}`;
+    const q = more?.slots[s.slot];
+    if (learns(s.preset)) {
+      l +=
+        q?.learned || q?.haveLast
+          ? `, reader ${quickText(q)}`
+          : ", no reader learned";
+      if (q && (q.measures || q.fails))
+        l += `, measured ${q.measures} (${q.fails} no line, ${q.lost} fields gone, ${q.guesses} played on a guess)`;
+      if (q && (q.reSame || q.reNew || q.reNoLine))
+        l += `, rechecks: ${q.reSame} same reader, ${q.reNew} another reader, ${q.reNoLine} no line`;
+      if (q?.learned && farOff(q.ppm)) l += ", far off nominal";
+    }
+    lines.push(l);
+  }
+  if (more?.auto)
+    lines.push(
+      `auto: ${more.auto.u1Fields} fields started on the drive, ${more.auto.stockFields} on stock, ${more.auto.swaps} swaps`,
+    );
+  if (more?.autoLog?.fields.length) {
+    lines.push(
+      `auto's last ${more.autoLog.fields.length} of ${more.autoLog.total} fields, oldest first:`,
+    );
+    for (const f of more.autoLog.fields) lines.push("  " + autoFieldText(f));
+  }
+  if (more?.fields?.length) {
+    lines.push(
+      `last ${more.fields.length} of ${more.total} fields, oldest first:`,
+    );
+    for (const f of more.fields) lines.push("  " + fieldText(f));
+  }
+  return lines.join("\n");
+}
