@@ -588,8 +588,9 @@ export function parseStreamReply(d) {
   };
 }
 // 3167's reply (flash_log_info_t).
+const LOG_INFO = 28;
 export function parseLogInfo(d) {
-  if (d.length < 32) return null;
+  if (d.length < LOG_INFO) return null;
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
   return {
     format: d[0],

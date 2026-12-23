@@ -596,45 +596,24 @@ check(/dropped 1 USB/.test(safe2), "the safe report names the dropped reply");
     P.parseLog(hb).error != null,
     "parseLog leaves version 6 to parseLogV6",
   );
-  const info = P.parseLogInfo(
-    Uint8Array.of(
-      1,
-      2,
-      1,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0xf0,
-      0xff,
-      2,
-      0,
-      stream.length & 0xff,
-      stream.length >> 8,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0x20,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-    ),
+  // flash_log_info_t is 28 bytes: 8 of small fields, then five LE32 counts.
+  const ib = new Uint8Array(28);
+  const iv = new DataView(ib.buffer);
+  ib.set([1, 2, 1]);
+  iv.setUint32(8, 196592, true);
+  iv.setUint32(12, stream.length, true);
+  iv.setUint32(20, 8192, true);
+  iv.setUint32(24, 3, true);
+  const info = P.parseLogInfo(ib);
+  check(
+    info.state === "ready" &&
+      info.saved === stream.length &&
+      info.dropped === 3,
+    "the log info reads from the CU's 28-byte reply",
   );
   check(
-    info.state === "ready" && info.saved === stream.length,
-    "the log info reads",
+    P.parseLogInfo(ib.subarray(0, 27)) === null,
+    "a short log info reply is refused",
   );
   const log6 = P.parseLogV6(h6, info, stream);
   const safe6 = P.safeMarkdown({ firmware: "test", log: log6 });
