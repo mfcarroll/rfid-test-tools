@@ -16,6 +16,7 @@ import {
   saveJson,
   showFooter,
 } from "../../common/page.js";
+import { readLogStream } from "../common/flash-log.js";
 import * as P from "./measure.js";
 
 cuConnectCard();
@@ -214,48 +215,6 @@ function showReport() {
     .trim();
   $("resultbox").hidden = false;
 }
-// Web Serial on macOS has lost bytes of replies of about 4 KB. Pieces of 1 KB have arrived whole on the interactive
-// page, which reads its log the same way over USB.
-const STREAM_PIECE = 1024; // bytes
-// One piece of the flash log, asked for up to three times.
-async function streamPiece(offset) {
-  for (let tries = 1; ; tries++) {
-    try {
-      const r = await cu.cmd(
-        P.CMD.MEASURE_LOG_READ,
-        P.reqStream(offset, STREAM_PIECE),
-        3,
-      );
-      const d =
-        r.status === P.STATUS.SUCCESS ? P.parseStreamReply(r.data) : null;
-      if (!d) throw new Error(`status 0x${r.status.toString(16)}`);
-      return d;
-    } catch (e) {
-      log(
-        `reading the flash log at byte ${offset}: ${e.message}${tries < 3 ? ", trying again" : ""}`,
-      );
-      if (tries >= 3)
-        throw new Error(`the flash log stopped at byte ${offset}`);
-    }
-  }
-}
-// Log version 6: the flash log's stream, in pieces, until its end.
-async function readStream() {
-  const parts = [];
-  let offset = 0,
-    end = Infinity;
-  while (offset < end) {
-    const d = await streamPiece(offset);
-    end = d.end;
-    if (!d.bytes.length) break;
-    parts.push(d.bytes.slice());
-    offset += d.bytes.length;
-  }
-  const out = new Uint8Array(offset);
-  let at = 0;
-  for (const p of parts) (out.set(p, at), (at += p.length));
-  return out;
-}
 async function loadReport() {
   const h = await readHeader();
   if (h.error) throw new Error(h.error);
@@ -266,7 +225,7 @@ async function loadReport() {
     const r = await cu.cmd(P.CMD.MEASURE_LOG_INFO, undefined, 8);
     const info = r.status === P.STATUS.SUCCESS ? P.parseLogInfo(r.data) : null;
     if (!info) throw new Error("the CU didn't say what its flash log holds");
-    rawStream = await readStream();
+    rawStream = await readLogStream(cu, log, P.CMD.MEASURE_LOG_READ);
     parsed = P.parseLogV6(P.parseHeader(bytes), info, rawStream);
     log(
       `flash log: ${info.state}, ${rawStream.length} bytes, ${parsed.flash.otherEntries} entr(ies) of the interactive log, ${parsed.flash.badEntries} bad`,

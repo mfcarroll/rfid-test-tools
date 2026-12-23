@@ -1,4 +1,7 @@
 // node selftest.mjs: the log parser and the report against a synthetic log in the firmware's layout.
+import { readFileSync } from "node:fs";
+import { reqLogRead } from "../common/flash-log.js";
+import { ReplayCU, openPage, streamReply, unhex } from "../common/replay.mjs";
 import * as P from "./measure.js";
 
 let failed = 0;
@@ -537,7 +540,6 @@ check(/dropped 1 USB/.test(safe2), "the safe report names the dropped reply");
 
 // ---------------------------------------------------------------- log version 6: the flash log
 {
-  const { readFileSync } = await import("node:fs");
   // Written by the firmware's host test (test_flash_log --dump): the interactive log's golden entries, two LF fields
   // of three rounds, one HF field and a status entry.
   const stream = new Uint8Array(readFileSync("testdata/flash-stream.bin"));
@@ -629,10 +631,68 @@ check(/dropped 1 USB/.test(safe2), "the safe report names the dropped reply");
     /72/.test(safe6),
     "the report reads the pulsing field from flash rounds",
   );
-  const rq = P.reqStream(0x12345, 2048);
+  const rq = reqLogRead(0x12345, 2048);
   check(
     rq.length === 6 && new DataView(rq.buffer).getUint32(0, true) === 0x12345,
     "the stream request is LE32 offset, LE16 max",
+  );
+}
+
+// ---------------------------------------------------------------- the page, against a CU's replies
+{
+  // Read from a CU on firmware 8bed4f79 on 2026-12-20: a pulsing Proxmark field, 6 fields of 3 rounds, over 6 wakes.
+  const f = JSON.parse(readFileSync("testdata/replies.json", "utf8"));
+  const store = unhex(f.store);
+  // The numbers are data_cmd.h's, not the page's table, so a wrong number in the table fails here.
+  const repliesWith = (stream, info) => ({
+    1017: new TextEncoder().encode(f.firmware),
+    3160: unhex(f.mode),
+    // 3161: a big-endian offset and size
+    3161: (q) =>
+      store.subarray((q[0] << 8) | q[1]).subarray(0, (q[2] << 8) | q[3]),
+    3167: info,
+    3168: streamReply(stream),
+  });
+  const cu = new ReplayCU(
+    repliesWith(unhex(f.stream), unhex(f.info)),
+    (cmd, n) => cmd === 3168 && n === 2,
+  );
+  const page = await openPage(new URL("./", import.meta.url), cu);
+  await page.click("connect");
+  check(
+    /field measurement yes/.test(page.$("log").textContent),
+    "the page connects and finds the field measurement",
+  );
+  await page.click("readlog");
+  let text = page.$("log").textContent;
+  check(
+    !/failed/.test(text) &&
+      page.$("loginfo").textContent ===
+        "6 LF field(s), 18 LF measurement(s), 0 HF field(s)",
+    `the page reads a CU's log (${page.$("loginfo").textContent})`,
+  );
+  check(
+    /log read from 1024: attempt 1 no reply/.test(text),
+    "a piece that lost bytes is asked for again",
+  );
+  const shown = page.$("safe").textContent;
+  check(
+    /Flash log: ready/.test(shown) &&
+      (shown.match(/, field \d+ round \d/g) ?? []).length === 18,
+    "the report shows all 18 rounds",
+  );
+  // The firmware's host-test stream: HF entries, and the interactive log's entries in between.
+  const mixed = new Uint8Array(readFileSync("testdata/flash-stream.bin"));
+  const info = unhex(f.info);
+  new DataView(info.buffer).setUint32(12, mixed.length, true);
+  page.plug(new ReplayCU(repliesWith(mixed, info)));
+  await page.click("reconnect");
+  await page.click("readlog");
+  text = page.$("log").textContent;
+  check(
+    !/failed/.test(text) &&
+      /[1-9]\d* entr\(ies\) of the interactive log, 0 bad/.test(text),
+    "the page reads a log shared with the interactive engine",
   );
 }
 

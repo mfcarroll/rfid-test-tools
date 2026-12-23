@@ -82,4 +82,9 @@ into a page's `firmware/` folder.
 comments (`jsconfig.json`; `chameleon/search/` is left out for now) and runs `stamp_versions.py --check`. The site
 needs no build beyond the version stamp: the browser loads the same files. `npm run format` runs Prettier.
 
+The field and interactive pages' selftests also run the page itself against a stand-in CU
+(`chameleon/common/replay.mjs`). The replies in their `testdata/replies.json` come from the firmware: from a CU for the
+field page, and from the firmware's own log code for the interactive page (`make_replies.c`). If a page moves to a
+firmware with a different reply, make its `replies.json` again from that firmware.
+
 GPL-3.0.

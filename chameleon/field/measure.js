@@ -8,6 +8,8 @@
 // The safe part of a report says what kind of field it is. The private part holds the reader's commands decoded to
 // bits and the first bytes of unknown HF frames.
 
+import { LOG_STATE, entryText, logEntries } from "../common/flash-log.js";
+
 export const CMD = {
   CHANGE_DEVICE_MODE: 1001, // 1 reader, 0 tag
   GET_DEVICE_MODE: 1002,
@@ -558,35 +560,14 @@ export function parseLog(bytes) {
 
 // ---------------------------------------------------------------- log version 6: the flash log
 //
-// The CU keeps its results in a flash log it shares with the interactive LF log (the daily's Hitag log): one stream of
-// entries, each a header word (0xA1, its type, its length in words, 0), the payload, and a trailer word (CRC-16/CCITT
-// of everything before it, the length again, 0). The page steps over the interactive log's entries.
+// The CU keeps its results in a flash log it shares with the interactive LF log (the daily's Hitag log). flash-log.js
+// has the entries' format. The page steps over the interactive log's entries.
 
-const ENTRY_MAGIC = 0xa1;
 const E = { FIRMWARE: 5, ROUND: 16, LF_FIELD: 17, HF_FIELD: 18, STATUS: 19 };
 const REC_LAYOUT = 5,
   REC_FIXED = 108;
-export const FLASH_STATES = ["?", "erasing", "ready", "full", "broken"];
 const FF = { flashWait: 0x01, abandoned: 0x02 };
 
-// 3168: from a stream offset, at most max bytes.
-export function reqStream(offset, max) {
-  const b = new Uint8Array(6);
-  const v = new DataView(b.buffer);
-  v.setUint32(0, offset, true);
-  v.setUint16(4, max, true);
-  return b;
-}
-// 3168's reply: the offset, the stream's end, then the bytes.
-export function parseStreamReply(d) {
-  if (d.length < 8) return null;
-  const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
-  return {
-    offset: v.getUint32(0, true),
-    end: v.getUint32(4, true),
-    bytes: d.subarray(8),
-  };
-}
 // 3167's reply (flash_log_info_t).
 const LOG_INFO = 28;
 export function parseLogInfo(d) {
@@ -594,7 +575,7 @@ export function parseLogInfo(d) {
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
   return {
     format: d[0],
-    state: FLASH_STATES[d[1]] ?? `state ${d[1]}`,
+    state: LOG_STATE[d[1]] ?? `state ${d[1]}`,
     recovered: (d[2] & 1) !== 0,
     eraseLeft: v.getUint16(4, true),
     recoverBad: v.getUint16(6, true),
@@ -604,16 +585,6 @@ export function parseLogInfo(d) {
     ramSize: v.getUint32(20, true),
     dropped: v.getUint32(24, true),
   };
-}
-
-function crc16(b, n) {
-  let c = 0xffff;
-  for (let i = 0; i < n; i++) {
-    c ^= b[i] << 8;
-    for (let k = 0; k < 8; k++)
-      c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff;
-  }
-  return c;
 }
 
 // A round entry back into a version 5 record (fm_round.c): the fixed part in three spans, then the arrays' used parts.
@@ -667,38 +638,21 @@ function hfOf(v, o, bytes) {
 // The stream's entries, in order: the field measurement's, and a count of the others.
 export function parseStream(bytes) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const { entries, bad } = logEntries(bytes);
   const out = {
     rounds: [],
     lfFields: [],
     hfFields: [],
     firmwares: [],
     status: null,
-    bad: 0,
+    bad,
     other: 0,
     badRounds: 0,
   };
-  let pos = 0,
-    inBad = false;
-  while (pos < bytes.length) {
-    const n = pos + 8 <= bytes.length ? 4 * bytes[pos + 2] : 0;
-    const ok =
-      n >= 8 &&
-      bytes[pos] === ENTRY_MAGIC &&
-      pos + n <= bytes.length &&
-      bytes[pos + n - 2] === bytes[pos + 2] &&
-      v.getUint16(pos + n - 4, true) === crc16(bytes.subarray(pos), n - 4);
-    if (!ok) {
-      if (!inBad) out.bad++;
-      inBad = true;
-      pos += 4;
-      continue;
-    }
-    inBad = false;
-    const type = bytes[pos + 1],
-      p = pos + 4,
-      len = n - 8;
+  for (const entry of entries) {
+    const { type, start: p, end } = entry;
     if (type === E.ROUND) {
-      const r = roundOf(bytes.subarray(p, p + len));
+      const r = roundOf(bytes.subarray(p, end));
       if (r) out.rounds.push(r);
       else out.badRounds++;
     } else if (type === E.LF_FIELD) {
@@ -720,13 +674,10 @@ export function parseStream(bytes) {
     } else if (type === E.STATUS) {
       out.status = parseHeader(bytes.slice(p, p + HEADER_V6));
     } else if (type === E.FIRMWARE) {
-      let end = p;
-      while (end < p + len && bytes[end]) end++;
-      out.firmwares.push(String.fromCharCode(...bytes.subarray(p, end)));
+      out.firmwares.push(entryText(bytes, entry));
     } else {
       out.other++;
     }
-    pos += n;
   }
   return out;
 }

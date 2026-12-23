@@ -6,7 +6,13 @@ import {
   showFirmware,
 } from "../common/flash-ui.js";
 import { openCU, watchDisconnect, cuConnectCard } from "../common/session.js";
-import { SerialCU } from "../common/cu.js";
+import {
+  LOG_FORMAT,
+  LOG_STATE,
+  overUsb,
+  readLogStream,
+  retried,
+} from "../common/flash-log.js";
 import {
   $,
   log,
@@ -295,45 +301,21 @@ async function resetTrace() {
   if (hasTrace) await cu.cmd(P.CMD.LF_RDR_TRACE_CLEAR);
 }
 
-// The trace, capture and log read-outs page replies of up to ~4 KB, far larger than the other replies. Web Serial on
-// macOS loses bytes of replies that large now and then, and the reply then never completes. A whole reply arrives in
-// milliseconds, so over USB a read-out waits USB_READ_TIMEOUT_S before it tries again. Over USB, each read-out also
-// asks for pieces of about 1 KB, a size that has arrived whole every time. Bluetooth keeps the longer timeouts and the
-// firmware's largest pieces: it hasn't lost bytes of 4 KB replies, and each extra piece costs a round trip of about
-// 60 ms. A firmware that takes no piece size for the capture or the reader trace (before v2.3.0-86 on
-// exp/lf-hitag-modes) ignores the request's extra bytes.
-const USB_READ_TIMEOUT_S = 2;
-const USB_LOG_PAGE = 1024; // bytes
+// Over USB the read-outs ask for small pieces (flash-log.js says why). A firmware that takes no piece size for the
+// capture or the reader trace (before v2.3.0-86 on exp/lf-hitag-modes) ignores the request's extra bytes.
 const USB_CAPTURE_PAGE = 500; // samples, 1014-byte replies
 const USB_TRACE_PAGE = 4; // records, 863-byte replies
-const overUsb = () => cu instanceof SerialCU;
-
-// retried() calls send() up to three times, each with the timeout for the link (longS over Bluetooth), and logs each
-// failure under what.
-async function retried(what, longS, send) {
-  const timeoutS = overUsb() ? USB_READ_TIMEOUT_S : longS;
-  let lastErr;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      return await send(timeoutS);
-    } catch (e) {
-      lastErr = e;
-      log(`${what}: attempt ${attempt} ${e.message}`);
-    }
-  }
-  throw lastErr;
-}
 
 // LF_RDR_CAPTURE pages the samples. The request is the offset and the most samples to send (0 for all that fit), both
 // big-endian u16.
 async function readCapture() {
   const samples = [];
   let total = 0;
-  const max = overUsb() ? USB_CAPTURE_PAGE : 0;
+  const max = overUsb(cu) ? USB_CAPTURE_PAGE : 0;
   for (;;) {
     const off = samples.length;
     const req = Uint8Array.of(off >> 8, off & 0xff, max >> 8, max & 0xff);
-    const r = await retried(`capture read from ${off}`, 6, (t) =>
+    const r = await retried(cu, log, `capture read from ${off}`, 6, (t) =>
       cu.cmd(P.CMD.LF_RDR_CAPTURE, req, t),
     );
     if (r.status !== P.STATUS.SUCCESS) break;
@@ -352,12 +334,16 @@ async function readCapture() {
 async function readReaderTrace() {
   const recs = [];
   let total = 0;
-  const max = overUsb() ? USB_TRACE_PAGE : 0;
+  const max = overUsb(cu) ? USB_TRACE_PAGE : 0;
   for (;;) {
     const first = recs.length;
     const req = Uint8Array.of(first >> 8, first & 0xff, max);
-    const r = await retried(`reader trace read from ${first}`, 6, (t) =>
-      cu.cmd(P.CMD.LF_RDR_TRACE_READ, req, t),
+    const r = await retried(
+      cu,
+      log,
+      `reader trace read from ${first}`,
+      6,
+      (t) => cu.cmd(P.CMD.LF_RDR_TRACE_READ, req, t),
     );
     if (r.status !== P.STATUS.SUCCESS) break;
     const part = P.parseReaderTraceReply(r.data);
@@ -770,9 +756,9 @@ async function clearLog() {
   $("clearinfo").textContent =
     info?.state === 2
       ? `Log cleared: ${Math.round(info.capacity / 1024)} KB free. Unplug the CU and take it to the readers.`
-      : `Log cleared, but its state is ${P.LOG_STATE[info?.state] ?? "unknown"}. Read the log to check.`;
+      : `Log cleared, but its state is ${LOG_STATE[info?.state] ?? "unknown"}. Read the log to check.`;
   log(
-    `log cleared in ${((Date.now() - t0) / 1000).toFixed(1)} s, ${P.LOG_STATE[info?.state] ?? "?"}`,
+    `log cleared in ${((Date.now() - t0) / 1000).toFixed(1)} s, ${LOG_STATE[info?.state] ?? "?"}`,
   );
 }
 
@@ -785,7 +771,7 @@ async function readTrace() {
     boot = 0;
   for (;;) {
     const first = recs.length;
-    const r = await retried(`trace read from ${first}`, 8, (t) =>
+    const r = await retried(cu, log, `trace read from ${first}`, 8, (t) =>
       cu.ok(P.CMD.LF_IA_TRACE_READ, P.reqTraceRead(first), t),
     );
     const part = P.parseTraceReply(r.data);
@@ -803,30 +789,11 @@ async function readTrace() {
 // The flash log: its summary, then its stream in pieces, each retried like a trace batch.
 async function readLog() {
   const info = P.parseLogInfo((await cu.ok(P.CMD.LF_IA_LOG_INFO)).data);
-  if (!info || info.format !== P.LOG_FORMAT)
+  if (!info || info.format !== LOG_FORMAT)
     throw new Error(
-      `log format ${info?.format}, this page reads ${P.LOG_FORMAT}: firmware and page differ`,
+      `log format ${info?.format}, this page reads ${LOG_FORMAT}: firmware and page differ`,
     );
-  const parts = [];
-  let have = 0;
-  for (;;) {
-    const from = have;
-    const r = await retried(`log read from ${from}`, 8, (t) =>
-      cu.ok(
-        P.CMD.LF_IA_LOG_READ,
-        P.reqLogRead(from, overUsb() ? USB_LOG_PAGE : undefined),
-        t,
-      ),
-    );
-    const part = P.parseLogReadReply(r.data);
-    if (!part.bytes.length) break;
-    parts.push(part.bytes.slice());
-    have += part.bytes.length;
-    if (have >= part.end) break;
-  }
-  const stream = new Uint8Array(have);
-  let o = 0;
-  for (const b of parts) stream.set(b, (o += b.length) - b.length);
+  const stream = await readLogStream(cu, log, P.CMD.LF_IA_LOG_READ);
   const parsed = P.parseLogStream(stream);
   return {
     total: parsed.recs.length,

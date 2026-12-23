@@ -1,5 +1,8 @@
 // node selftest.mjs: the trace parser, the session grouping and verdicts, and the privacy split of the report,
 // against a synthetic trace in the firmware's layout (lf_ia_trace_rec_t).
+import { readFileSync } from "node:fs";
+import { crc16 } from "../common/flash-log.js";
+import { ReplayCU, openPage, streamReply, unhex } from "../common/replay.mjs";
 import * as P from "./interactive.js";
 
 let failed = 0;
@@ -916,7 +919,7 @@ function entry(type, payload) {
   const b = new Uint8Array(words * 4);
   b.set([0xa1, type, words, 0], 0);
   b.set(payload, 4);
-  const c = P.crc16(b, b.length - 4);
+  const c = crc16(b, b.length - 4);
   b.set([c & 0xff, c >> 8, words, 0], b.length - 4);
   return b;
 }
@@ -1448,4 +1451,58 @@ check(
 }
 
 console.log(failed ? `\n${failed} FAILED` : "\nall passed");
+// ---------------------------------------------------------------- the page, against the firmware's own replies
+{
+  // Written by the firmware's log code (testdata/make_replies.c): 13 presentations, the last one still in RAM.
+  const f = JSON.parse(readFileSync("testdata/replies.json", "utf8"));
+  const stream = unhex(f.stream);
+  const empty = new Uint8Array(0);
+  // The numbers are data_cmd.h's, not the page's table, so a wrong number in the table fails here.
+  const replies = {
+    1017: new TextEncoder().encode(f.firmware),
+    1018: Uint8Array.of(0),
+    3184: Uint8Array.from([
+      ...new Uint8Array(14), // lf_ia_tuning_t, which the page doesn't read
+      ...unhex(f.stats),
+    ]),
+    3192: unhex(f.info),
+    3193: streamReply(stream),
+    3194: empty,
+    5041: P.PLACEHOLDER_PAGES,
+  };
+  // The second piece of the stream loses bytes the first time.
+  const cu = new ReplayCU(replies, (cmd, n) => cmd === 3193 && n === 2);
+  const page = await openPage(new URL("./", import.meta.url), cu);
+  await page.click("connect");
+  check(
+    /interactive engine yes, .*flash log/.test(page.$("log").textContent),
+    "the page connects and finds the flash log",
+  );
+  await page.click("read");
+  const text = page.$("log").textContent;
+  check(
+    !page.$("resultbox").hidden && !/failed/.test(text),
+    "the page reads the firmware's log and shows the report",
+  );
+  check(
+    /log read from 1024: attempt 1 no reply/.test(text) &&
+      cu.asked[3193] === Math.ceil(stream.length / 1024) + 1,
+    "a piece that lost bytes is asked for again",
+  );
+  const n = P.parseLogStream(stream);
+  check(
+    n.bad === 0 && P.sessions(n.recs).length === 13,
+    `all 13 presentations are in the stream (${P.sessions(n.recs).length}), none bad`,
+  );
+  check(
+    page.$("readinfo").textContent.startsWith(`${n.recs.length} record(s)`),
+    "the page counts every record",
+  );
+  await page.click("clear");
+  check(
+    /Log cleared: 192 KB free/.test(page.$("clearinfo").textContent),
+    "clearing waits for the CU to say the log is ready",
+  );
+}
+
 process.exit(failed ? 1 : 0);

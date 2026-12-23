@@ -8,6 +8,8 @@
 // The safe part of a report says whether a reader engaged the emulation and how far the exchange got. The private
 // part holds the reader's commands decoded to bits (a Hitag 2 reader's password is one of them) and the answers.
 
+import { LOG_STATE, entryText, logEntries } from "../common/flash-log.js";
+
 export const CMD = {
   CHANGE_DEVICE_MODE: 1001, // 1 reader, 0 tag
   GET_DEVICE_MODE: 1002,
@@ -835,8 +837,6 @@ export function parseTraceReply(d) {
 // ---------------------------------------------------------------- the flash log
 
 // lf_ia_trace_info_t (lf_ia_trace.h): 40 bytes, then the seven u32 counters.
-export const LOG_FORMAT = 1;
-export const LOG_STATE = { 1: "erasing", 2: "ready", 3: "full", 4: "broken" };
 export function parseLogInfo(d) {
   if (d.length < 68) return null;
   const v = new DataView(d.buffer, d.byteOffset);
@@ -868,35 +868,6 @@ export function parseLogInfo(d) {
     },
   };
 }
-// The read request: the stream offset (u32 LE) and the most bytes to send (u16 LE).
-export const reqLogRead = (offset, max = 4088) => {
-  const b = new Uint8Array(6);
-  const v = new DataView(b.buffer);
-  v.setUint32(0, offset, true);
-  v.setUint16(4, max, true);
-  return b;
-};
-// The reply: the offset (u32), the stream's end (u32), then the bytes.
-export function parseLogReadReply(d) {
-  const v = new DataView(d.buffer, d.byteOffset);
-  return {
-    offset: v.getUint32(0, true),
-    end: v.getUint32(4, true),
-    bytes: d.subarray(8),
-  };
-}
-
-// CRC-16/CCITT-FALSE, as each entry's trailer carries it.
-export function crc16(b, n) {
-  let c = 0xffff;
-  for (let i = 0; i < n; i++) {
-    c ^= b[i] << 8;
-    for (let k = 0; k < 8; k++)
-      c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff;
-  }
-  return c;
-}
-
 const E = { HEADER: 1, FIELD_OFF: 2, COMMAND: 3, TOTALS: 4, FIRMWARE: 5 };
 const CF = {
   LATE: 1,
@@ -906,20 +877,17 @@ const CF = {
   GAPS: 16,
   TX: 32,
 };
-const ENTRY_MAGIC = 0xa0 + LOG_FORMAT;
 
 // The log's stream (the format comment in lf_ia_trace.c) as records in the trace's shape, so the report reads both.
 // A presentation with no command still gives its field-off record. Each record carries the firmware that made it:
-// the log keeps going across a flash, and a firmware entry marks each start after one. An entry that fails its checksum is skipped word
-// by word; `bad` counts each such run once.
+// the log keeps going across a flash, and a firmware entry marks each start after one.
 export function parseLogStream(buf) {
   const v = new DataView(buf.buffer, buf.byteOffset, buf.length);
   const u16 = (i) => v.getUint16(i, true);
   const u32 = (i) => v.getUint32(i, true);
   const recs = [];
-  let bad = 0,
-    orphans = 0,
-    inBad = false,
+  const { entries, bad } = logEntries(buf);
+  let orphans = 0,
     head = null, // the current presentation: its header and its records
     totals = null,
     firmware = null;
@@ -945,25 +913,8 @@ export function parseLogStream(buf) {
     }
     head = null;
   };
-  let pos = 0;
-  while (pos < buf.length) {
-    const n = pos + 8 <= buf.length ? 4 * buf[pos + 2] : 0;
-    const ok =
-      n > 0 &&
-      buf[pos] === ENTRY_MAGIC &&
-      buf[pos + 2] >= 2 &&
-      pos + n <= buf.length &&
-      buf[pos + n - 2] === buf[pos + 2] &&
-      u16(pos + n - 4) === crc16(buf.subarray(pos), n - 4);
-    if (!ok) {
-      if (!inBad) bad++;
-      inBad = true;
-      pos += 4;
-      continue;
-    }
-    inBad = false;
-    const type = buf[pos + 1],
-      p = pos + 4;
+  for (const entry of entries) {
+    const { type, start: p } = entry;
     if (type === E.HEADER) {
       close();
       head = {
@@ -1049,14 +1000,9 @@ export function parseLogStream(buf) {
       totals = { boot: u16(p), session: u32(p + 4) };
     } else if (type === E.FIRMWARE) {
       close();
-      const raw = buf.subarray(p, pos + n - 4);
-      const end = raw.indexOf(0);
-      firmware = new TextDecoder().decode(
-        raw.subarray(0, end < 0 ? raw.length : end),
-      );
+      firmware = entryText(buf, entry);
       if (!firmwares.includes(firmware)) firmwares.push(firmware);
     }
-    pos += n;
   }
   close();
   return { recs, bad, orphans, totals, firmwares };
