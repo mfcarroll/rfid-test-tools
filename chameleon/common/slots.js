@@ -17,6 +17,7 @@ const LF_TYPES = {
   201: "ioProx",
   202: "Pyramid",
   203: "Paradox",
+  290: "FSK2a loop", // ../fsk2a-loop/, only on that page's test firmware
   300: "Indala",
   310: "IDTECK",
   311: "Indala (nieldk)",

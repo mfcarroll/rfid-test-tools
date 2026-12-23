@@ -106,11 +106,12 @@ export const autoFieldText = (f) =>
   `${(f.ms / 1000).toFixed(2)} s, started on ${f.startU1 ? "the drive" : "stock"}, ${f.swaps} swap${f.swaps === 1 ? "" : "s"}${f.stockTrimmed ? ", stock trimmed" : ""}, ${(f.gapMs / 1000).toFixed(2)} s after the field before`;
 
 // Plain text for pasting into a chat: one line per slot that matters, then the last fields.
-export function report(r, firmware, more) {
+// name(p) names a mode, for a page with its own names.
+export function report(r, firmware, more, name = presetName) {
   const lines = [`CU firmware ${firmware}, active slot ${r.active + 1}`];
   for (const s of r.slots) {
     if (!FSK_TYPES.has(s.lfType) && !s.fields) continue;
-    let l = `slot ${s.slot + 1}: ${lfName(s.lfType)}, ${presetName(s.preset)}${s.stored === UNSET ? " (default)" : ""}, fields seen ${s.fields}`;
+    let l = `slot ${s.slot + 1}: ${lfName(s.lfType)}, ${name(s.preset)}${s.stored === UNSET ? " (default)" : ""}, fields seen ${s.fields}`;
     const q = more?.slots[s.slot];
     if (learns(s.preset)) {
       l +=

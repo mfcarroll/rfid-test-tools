@@ -19,7 +19,7 @@ function fakeDocument(html) {
   const byId = new Map();
   class Element {
     constructor(tag = "div") {
-      Object.assign(this, { tag, value: "", textContent: "", className: "" });
+      Object.assign(this, { tag, value: "", className: "" });
       Object.assign(this, { hidden: false, disabled: false, children: [] });
       Object.assign(this, { dataset: {}, style: {}, scrollTop: 0 });
       this.classList = { toggle() {}, add() {}, remove() {} };
@@ -27,8 +27,22 @@ function fakeDocument(html) {
     set id(v) {
       byId.set(v, this);
     }
+    // Setting an element's text removes its children, as in a browser: the pages clear tables and lists that way.
+    get textContent() {
+      return this.text ?? "";
+    }
+    set textContent(v) {
+      this.text = v;
+      this.children = [];
+    }
+    get options() {
+      return this.children;
+    }
     append(...kids) {
       this.children.push(...kids);
+      // a list starts on its first option
+      if (this.tag === "select" && !this.value && kids.length)
+        this.value = String(kids[0].value);
     }
     replaceChildren(...kids) {
       this.children = kids;

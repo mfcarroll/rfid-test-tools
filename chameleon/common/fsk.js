@@ -5,7 +5,8 @@
 export const CMD_EXP_FSK = 3120;
 export const EXACT_BITS = 0x04;
 export const UNSET = 0xff;
-export const FSK_TYPES = new Set([200, 201, 203]); // HID Prox, ioProx, Paradox: the types the presets apply to
+// HID Prox, ioProx, Paradox and the FSK2a loop: the types the presets apply to
+export const FSK_TYPES = new Set([200, 201, 203, 290]);
 
 export { lfName } from "./slots.js";
 

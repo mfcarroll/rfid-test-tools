@@ -13,6 +13,31 @@
         font:
           13px ui-monospace,
           monospace;
+        padding: 4px 6px;
+        border: 1px solid var(--control-line);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--text);
+      }
+      /* above its text box, not beside it */
+      label:has(> textarea) {
+        display: block;
+      }
+      /* the card's name wraps, so the modes stay in view on a phone */
+      #plan td:nth-child(3) {
+        white-space: normal;
+      }
+      #plan td,
+      th {
+        padding-left: 4px;
+        padding-right: 4px;
+      }
+      #plan select {
+        font-size: 14px;
+        padding: 4px 2px;
+      }
+      #planinfo {
+        padding-top: 8px;
       }
     </style>
     <link rel="stylesheet" href="../../common/style.css?v=b061c139f7" />
@@ -20,13 +45,31 @@
   <body>
     <main id="app" data-state="connect">
       <a class="back" href="../../">← RFID test tools</a>
-      <h1>Chameleon Ultra FSK2a loop (experimental)</h1>
+      <h1>
+        Chameleon Ultra FSK2a loop
+        <span class="badge experimental">Experimental</span>
+      </h1>
       <p class="sub">
         Emulate a T5577 tag that sends FSK2a at RF/50 in a loop of a run of
         zeros, a run of ones and up to 96 data bits, such as a 7-block tag whose
-        last block is all zeros. Enter the data bits, or paste the tag's blocks
-        and let the page find them, and load the loop into a slot.
+        last block is all zeros. Enter the loop, choose the slots it goes into
+        and how each slot plays it, then try each slot at the reader.
       </p>
+
+      <div class="callout caution">
+        <p>
+          <b>Setting up replaces the LF card in each slot it uses.</b> A backup
+          of every slot downloads first, and Backup and restore below puts it
+          back.
+        </p>
+      </div>
+
+      <ol class="steps" aria-label="Progress">
+        <li id="step-connect"><span>1</span>Connect</li>
+        <li id="step-setup"><span>2</span>Set up</li>
+        <li id="step-test"><span>3</span>Test at a reader</li>
+        <li id="step-results"><span>4</span>Results</li>
+      </ol>
 
       <section class="flow" aria-live="polite">
         <div class="only-connect">
@@ -35,208 +78,308 @@
 
         <div class="only-ready">
           <div>
+            <div class="ok small">Connected</div>
             <div class="title">Chameleon Ultra</div>
-            <div class="row">
-              <span class="note" id="fwinfo">Checking the firmware…</span>
-              <button id="reconnect">Reconnect</button>
-            </div>
+            <div class="note" id="fwinfo">Checking the firmware…</div>
           </div>
-
-          <div class="gap-top">
-            <div class="title">From T5577 blocks (optional)</div>
-            <p class="note">
-              Paste blocks 1 to the tag's max block, 8 hex digits each, in
-              order. Leave out block 0. The page finds the run of zeros, the run
-              of ones and the data bits, and fills in the fields below.
-            </p>
-            <textarea
-              id="blocks"
-              rows="3"
-              spellcheck="false"
-              autocomplete="off"
-            ></textarea>
-            <div class="row gap-top">
-              <button id="useBlocks">Use these blocks</button>
-              <span id="blockinfo" class="note"></span>
-            </div>
-          </div>
-
-          <div class="gap-top">
-            <div class="title">The loop</div>
-            <label
-              >Data bits (before Manchester coding)
+          <div id="setup">
+            <h2 class="gap-top">Enter the loop</h2>
+            <div class="gap-top">
+              <div class="title">From T5577 blocks (optional)</div>
+              <p class="note">
+                Paste blocks 1 to the tag's max block, 8 hex digits each, in
+                order. Leave out block 0. The page finds the run of zeros, the
+                run of ones and the data bits, and fills in the fields below.
+              </p>
               <textarea
-                id="frame"
-                rows="2"
+                id="blocks"
+                rows="3"
                 spellcheck="false"
                 autocomplete="off"
               ></textarea>
-            </label>
-            <div class="row gap-top">
+              <div class="row gap-top">
+                <button id="useBlocks">Use these blocks</button>
+                <span id="blockinfo" class="note"></span>
+              </div>
+            </div>
+
+            <div class="gap-top">
+              <div class="title">The loop</div>
               <label
-                >as
-                <select id="format">
-                  <option value="hex">hex</option>
-                  <option value="bin">binary</option>
+                >Data bits (before Manchester coding)
+                <textarea
+                  id="frame"
+                  rows="2"
+                  spellcheck="false"
+                  autocomplete="off"
+                ></textarea>
+              </label>
+              <div class="row gap-top">
+                <label
+                  >as
+                  <select id="format">
+                    <option value="hex">hex</option>
+                    <option value="bin">binary</option>
+                  </select></label
+                >
+                <label
+                  >Bits to use
+                  <input id="nbits" type="number" min="1" max="96" value="94"
+                /></label>
+              </div>
+              <div class="row gap-top">
+                <label
+                  >Zeros first
+                  <input id="zeros" type="number" min="0" max="255" value="32"
+                /></label>
+                <label
+                  >then ones
+                  <input id="ones" type="number" min="0" max="255" value="4"
+                /></label>
+                <label
+                  ><input id="manchester" type="checkbox" checked /> Send each
+                  data bit as a Manchester pair (1 as 10, 0 as 01)</label
+                >
+              </div>
+              <p class="note gap-top" id="preview"></p>
+              <details class="options">
+                <summary>What the fields mean</summary>
+                <dl class="options-list">
+                  <dt>Data bits</dt>
+                  <dd>
+                    The data the loop carries, before Manchester coding. If
+                    Manchester pair is ticked, the CU sends twice as many bits.
+                    For comparison, a standard Paradox frame is 96 bits on air
+                    and holds 44 data bits.
+                  </dd>
+                  <dt>as</dt>
+                  <dd>
+                    Whether the data bits are in hex or in binary (0s and 1s).
+                  </dd>
+                  <dt>Bits to use</dt>
+                  <dd>
+                    How many of the data bits to send, counted from the start.
+                    Hex gives bits in fours, so 94 bits take 24 hex digits, and
+                    Bits to use set to 94 drops the last 2. If the field is
+                    empty, the CU sends every bit given.
+                  </dd>
+                  <dt>Zeros first</dt>
+                  <dd>
+                    The run of zeros at the start of each loop. An empty T5577
+                    block gives 32. Standard Paradox starts with 4.
+                  </dd>
+                  <dt>then ones</dt>
+                  <dd>
+                    The run of ones after the zeros. Standard Paradox has 4. A
+                    reader finds the start of the loop from these two runs.
+                  </dd>
+                  <dt>Manchester pair</dt>
+                  <dd>
+                    If ticked, the CU sends each data bit as two bits, 1 as 10
+                    and 0 as 01. Tick it if the blocks after the ones hold only
+                    the hex digits 5, 6, 9 and A.
+                  </dd>
+                </dl>
+              </details>
+            </div>
+
+            <h2 class="gap-top">Choose the slots</h2>
+            <p class="note">
+              Tick each slot the loop goes into, and choose how that slot plays
+              it. If a reader accepts the loop only some of the time, the door
+              test shows which way suits that reader: the same loop in four
+              slots, one per mode.
+            </p>
+            <div class="row gap-top">
+              <button id="plan5">Door test in slots 5 to 8</button>
+              <button id="plan1">Door test in slots 1 to 4</button>
+              <button id="planNone">Untick all</button>
+            </div>
+            <div class="tablewrap gap-top">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Use</th>
+                    <th>Slot</th>
+                    <th>LF now</th>
+                    <th>HF</th>
+                    <th>Mode</th>
+                  </tr>
+                </thead>
+                <tbody id="plan"></tbody>
+              </table>
+            </div>
+            <details class="options">
+              <summary>What the modes do</summary>
+              <dl class="options-list">
+                <dt>Normal</dt>
+                <dd>
+                  Ten loops, then a check that the reader is still there. If the
+                  reader's field pulses, the loop often starts part-way through.
+                </dd>
+                <dt>Fresh start</dt>
+                <dd>
+                  The loop starts from its beginning each time the reader's
+                  field comes on, as a real tag's does.
+                </dd>
+                <dt>Active drive</dt>
+                <dd>
+                  Fresh start with a stronger signal: the CU drives its coil at
+                  the frequency it measures from the reader. It can work further
+                  away, but some readers can't read it up close.
+                </dd>
+                <dt>Auto</dt>
+                <dd>
+                  Fresh start and active drive in turns, one field each. If a
+                  field stays on, it changes over within the field too, after
+                  four loops at first and up to sixteen later.
+                </dd>
+              </dl>
+            </details>
+            <div class="row gap-top">
+              <label class="note"
+                >Load
+                <select id="src" disabled>
+                  <option>connect first</option>
                 </select></label
               >
-              <label
-                >Bits to use
-                <input id="nbits" type="number" min="1" max="96" value="94"
-              /></label>
-            </div>
-            <div class="row gap-top">
-              <label
-                >Zeros first
-                <input id="zeros" type="number" min="0" max="255" value="32"
-              /></label>
-              <label
-                >then ones
-                <input id="ones" type="number" min="0" max="255" value="4"
-              /></label>
-              <label
-                ><input id="manchester" type="checkbox" checked /> Send each
-                data bit as a Manchester pair (1 as 10, 0 as 01)</label
+              <label class="note"
+                ><input id="hfoff" type="checkbox" checked /> Turn HF off in the
+                ticked slots</label
               >
             </div>
-            <p class="note gap-top" id="preview"></p>
-            <dl class="options-list">
-              <dt>Data bits</dt>
-              <dd>
-                The data the loop carries, before Manchester coding. If
-                Manchester pair is ticked, the CU sends twice as many bits. For
-                comparison, a standard Paradox frame is 96 bits on air and holds
-                44 data bits.
-              </dd>
-              <dt>as</dt>
-              <dd>
-                Whether the data bits are in hex or in binary (0s and 1s).
-              </dd>
-              <dt>Bits to use</dt>
-              <dd>
-                How many of the data bits to send, counted from the start. Hex
-                gives bits in fours, so 94 bits take 24 hex digits, and Bits to
-                use set to 94 drops the last 2. If the field is empty, the CU
-                sends every bit given.
-              </dd>
-              <dt>Zeros first</dt>
-              <dd>
-                The run of zeros at the start of each loop. An empty T5577 block
-                gives 32. Standard Paradox starts with 4.
-              </dd>
-              <dt>then ones</dt>
-              <dd>
-                The run of ones after the zeros. Standard Paradox has 4. A
-                reader finds the start of the loop from these two runs.
-              </dd>
-              <dt>Manchester pair</dt>
-              <dd>
-                If ticked, the CU sends each data bit as two bits, 1 as 10 and 0
-                as 01. Tick it if the blocks after the ones hold only the hex
-                digits 5, 6, 9 and A.
-              </dd>
-            </dl>
-          </div>
-
-          <div class="gap-top">
-            <div class="title">Load</div>
-            <div class="row">
-              <label
-                >Slot
-                <select id="slot"></select
-              ></label>
-              <button id="load" class="primary" disabled>
-                Load into the slot
-              </button>
-            </div>
             <p class="note gap-top">
-              Load into the slot replaces the slot's LF card with the loop and
-              makes the slot active. The page then reads the slot back and
-              checks that it holds what the page sent.
-            </p>
-            <p class="note" id="loadinfo"></p>
-          </div>
-
-          <div class="gap-top">
-            <div class="title">Door test: the same loop in four slots</div>
-            <p class="note">
-              If a reader accepts the loop only some of the time, this shows
-              which way of playing it suits that reader. The page puts the loop
-              above into four slots, in the order below, and turns HF off in
-              them.
-            </p>
-            <dl class="options-list">
-              <dt>Normal</dt>
-              <dd>
-                As Load into the slot plays it: ten loops, then a check that the
-                reader is still there. If the reader's field pulses, the loop
-                often starts part-way through.
-              </dd>
-              <dt>Fresh start</dt>
-              <dd>
-                The loop starts from its beginning each time the reader's field
-                comes on, as a real tag's does.
-              </dd>
-              <dt>Active drive</dt>
-              <dd>
-                Fresh start with a stronger signal: the CU drives its coil at
-                the frequency it measures from the reader. It can work further
-                away, but some readers can't read it up close.
-              </dd>
-              <dt>Auto</dt>
-              <dd>Fresh start and active drive in turns.</dd>
-            </dl>
-            <p class="note warn" id="need4" hidden>
-              This firmware plays the loop only as Normal. For the door test,
-              flash the FSK2a loop build below, then connect again.
+              With HF off, a reader that also reads HF cards sees only the loop.
+              HF stays off in those slots until you restore the backup or turn
+              it on again in the CU app.
             </p>
             <div class="row gap-top">
-              <label
-                >Slots
-                <select id="slots4">
-                  <option value="0">1 to 4</option>
-                  <option value="4" selected>5 to 8</option>
-                </select></label
-              >
-              <button id="setup4" class="primary" disabled>
-                Set up the four slots
+              <button id="apply" class="primary" disabled>
+                Back up, load and set modes
               </button>
+              <button id="toTest">Start testing</button>
             </div>
+            <p id="planinfo" class="note gap-top" role="status"></p>
             <p class="note gap-top">
-              This replaces the LF cards in those slots. HF stays off in them
-              until you turn it on again in the CU app.
+              Start testing checks that the ticked slots all hold the same loop,
+              then clears what the CU learned and recorded, for a new test.
             </p>
-            <p class="note" id="info4"></p>
-            <p class="note">
-              At the reader, try each slot about ten times: five close up and
-              five a few centimetres away. Take the CU away from the reader
-              between tries, and note how often each slot works. The CU's A and
-              B buttons change the slot unless you have set them to do something
-              else.
-            </p>
-            <div class="row gap-top">
-              <button id="results4" disabled>Read the results</button>
-            </div>
-            <p class="note gap-top">
-              The results show how many times each slot saw a reader's field,
-              and the frequency Active drive and Auto measured. They don't
-              include the card. Setting up the slots clears the results.
-            </p>
-            <pre id="report4" hidden></pre>
           </div>
         </div>
 
-        <div class="aside">
+        <div class="only-run">
+          <h2>Test at a reader</h2>
+          <ol class="note">
+            <li>
+              Disconnect the CU and take it to the reader. Start on the first
+              slot you set up. The CU's A and B buttons change the slot, unless
+              you have set them to do something else.
+            </li>
+            <li>
+              Try each slot about ten times: five close up and five a few
+              centimetres away. Take the CU away from the reader between tries.
+            </li>
+            <li>
+              Note for each slot how many of the tries opened the door, close up
+              and further away.
+            </li>
+          </ol>
+          <p class="note gap-top">
+            The CU keeps its results while it sleeps. Back here, connect again
+            and read them.
+          </p>
+          <div class="row gap-top">
+            <button id="readResults" class="primary">Read the results</button>
+            <button id="backToSetup">Back to set up</button>
+            <span id="testinfo" class="note"></span>
+          </div>
+        </div>
+
+        <div class="only-done">
+          <h2>Results</h2>
+          <p class="note" id="live"></p>
+          <div class="tablewrap gap-top">
+            <table>
+              <thead>
+                <tr>
+                  <th>Active</th>
+                  <th>Slot</th>
+                  <th>LF card</th>
+                  <th>Mode</th>
+                  <th>Fields seen</th>
+                  <th>Reader vs CU</th>
+                </tr>
+              </thead>
+              <tbody id="slots"></tbody>
+            </table>
+          </div>
+          <details class="about">
+            <summary>About these results</summary>
+            <p class="note">
+              <b>Fields seen</b>: how many times the slot detected a reader's
+              field arriving. Each pulse of a pulsing reader counts as one.
+              <b>Reader vs CU</b>: the clock difference Active drive and Auto
+              measured and correct for. It stays blank until the slot learns a
+              reader. Changing a slot's mode or the active slot here takes
+              effect at once. In the list of Auto's last fields, "the drive" is
+              Active drive and "stock" is Fresh start.
+            </p>
+          </details>
+          <h3 class="gap-top">Auto's last fields</h3>
+          <pre id="autofields" class="dim">Not read yet.</pre>
+          <h3 class="gap-top">The last fields</h3>
+          <pre id="fields" class="dim">Not read yet.</pre>
+          <pre id="evlog" hidden></pre>
+          <div class="row gap-top">
+            <button id="copy" class="primary">Copy report</button>
+            <button id="saveReport">Download report</button>
+            <button id="nextReader">Test at another reader</button>
+            <button id="newSetup">Set up a new test</button>
+            <button id="checkSlots">Check the slots' cards</button>
+          </div>
+          <p id="checkinfo" class="note gap-top"></p>
+          <p class="note gap-top">
+            Send the report with your count of the tries that opened the door
+            for each slot. The report doesn't include the loop. The slot check
+            says only whether each slot holds the same one.
+          </p>
+        </div>
+
+        <div class="not-run aside">
           <div class="small"><b>Firmware</b></div>
           <p class="note">
             The loop needs the page's test firmware. Flashing replaces the CU's
             firmware and keeps its slots. Stock firmware doesn't have this tag
-            type, so before flashing stock, put another card in the slot that
-            holds the loop.
+            type, so before flashing stock, restore your backup or put another
+            card in each slot that holds the loop.
           </p>
           <div id="flash"></div>
         </div>
       </section>
+
+      <details class="fold" id="backupbox">
+        <summary><h2>Backup and restore</h2></summary>
+        <p class="note">
+          A backup is a file with every slot's LF side: card type, card data,
+          whether it's enabled, its nickname and its mode. It also holds whether
+          each slot's HF side is on. Restore puts all of that back. HF cards are
+          never changed.
+          <b>The file contains your cards' data.</b> Keep it somewhere private.
+          The file lists card types this firmware can't read (Indala, for
+          example), but the page can't restore those card types.
+        </p>
+        <div class="row">
+          <button id="backup" disabled>Download backup</button>
+          <button id="restore" disabled>Restore from file</button>
+          <input
+            id="restorefile"
+            type="file"
+            accept=".json,application/json"
+            hidden
+          />
+          <span id="backupinfo" class="note"></span>
+        </div>
+      </details>
 
       <details class="fold" id="logbox">
         <summary><h2>Log</h2></summary>
@@ -248,18 +391,23 @@
     <script type="importmap">
       {
         "imports": {
+          "../auto/auto.js": "../auto/auto.js?v=c1a5bb07ed",
           "../common/ble.js": "../common/ble.js?v=af8bf6900e",
           "../common/cu.js": "../common/cu.js?v=25333b7ec7",
           "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
-          "../common/fsk.js": "../common/fsk.js?v=0c2a324d9a",
+          "../common/fsk-page.js": "../common/fsk-page.js?v=b698eb4d61",
+          "../common/fsk.js": "../common/fsk.js?v=de1d76f77e",
           "../common/session.js": "../common/session.js?v=e837cc3972",
-          "../common/slots.js": "../common/slots.js?v=ca14c3948d",
-          "./loop.js": "./loop.js?v=1b8beb9c3e",
+          "../common/slots.js": "../common/slots.js?v=cc03d15bd8",
+          "../faststart/faststart.js": "../faststart/faststart.js?v=8a3517ef6f",
+          "./loop.js": "./loop.js?v=24564a1a76",
+          "./modes.js": "./modes.js?v=a40072d7df",
+          "../quicktrim/quicktrim.js": "../quicktrim/quicktrim.js?v=065cf27345",
           "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
           "../../common/version.js": "../../common/version.js?v=dc0bc06847"
         }
       }
     </script>
-    <script type="module" src="main.js?v=960cc44cbb"></script>
+    <script type="module" src="main.js?v=8fabea407f"></script>
   </body>
 </html>

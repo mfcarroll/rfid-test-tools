@@ -29,15 +29,12 @@ There are two ways to fill in the fields:
   after it, and Manchester pairs after that. If no position gives Manchester pairs, it takes the rest as plain bits.
   It fills in the fields with what it found.
 
-Load into the slot replaces the slot's LF card with the loop and makes the slot active. The page then reads the slot
-back and checks that it holds what it sent.
+## The slots
 
-⚠ The page only checks that the CU stored the loop. A Proxmark reads it, and readers in the field accept it only some
-of the time so far. The door test below is for finding out why.
-
-## The door test: four slots
-
-Set up the four slots puts the same loop in slots 1 to 4 or 5 to 8, one per mode, and turns HF off in them:
+The page shows what each of the eight slots holds: its LF card, whether its HF side is on, and the loop's mode. Tick
+the slots the loop goes into and choose a mode for each one. Door test in slots 5 to 8 ticks four slots, one per mode,
+and is the default. Door test in slots 1 to 4 does the same in the first four. If two or more slots already hold the
+loop, the page opens with those ticked instead.
 
 | mode         | how it plays                                                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------- |
@@ -46,16 +43,28 @@ Set up the four slots puts the same loop in slots 1 to 4 or 5 to 8, one per mode
 | Active drive | the same start, with the CU driving its coil at the frequency it measured from the reader                                 |
 | Auto         | fresh start and active drive in turns, one field each. In a field that stays on, turns of four loops that grow to sixteen |
 
+Back up, load and set modes downloads a backup of every slot, then replaces the LF card in each ticked slot. If Turn
+HF off in the ticked slots is ticked, HF stays off in them until you restore the backup or turn it on again in the CU
+app. The page then loads each slot again and checks that they all hold the same loop. Load can also copy the loop from
+a slot that already holds it.
+
+Backup and restore puts back every slot's LF card, nickname and mode, and whether its HF side is on.
+
+## The door test
+
+⚠ A Proxmark reads the loop, and readers in the field accept it only some of the time so far. The door test is for
+finding out why. Start testing checks the slots and clears the last results. After the reader, connect again and press
+Read the results. They show how many times each slot saw a reader's field, and the frequency Active drive and Auto
+measured.
+
 On the bench, a Proxmark pulsed its field 214 ms on and 290 ms off, as one reader does. Normal then gave the reader two
 whole frames in one pulse and one in the next. Fresh start gave two in every pulse. Active drive and Auto gave two in
 most pulses. The Proxmark read the card in every pulse in all four modes. The modes haven't been tried at a door yet.
 
-Setting up replaces the LF cards in the four slots. HF stays off in them until you turn it on again in the CU app.
-Read the results shows how many times each slot saw a reader's field, and the frequency Active drive and Auto measured.
-
 ## Privacy
 
-The page sends the bits only to the CU. The log records the loop's layout (its lengths), never its bits.
+The page sends the bits only to the CU. The log and the report never include them. A backup file does hold your cards'
+data, so keep it somewhere private.
 
 ## Firmware
 
@@ -75,12 +84,15 @@ drive, `0xd7` Auto. These numbers are only in this experiment, not in upstream f
 
 ## Files
 
-| file           | what                                                              |
-| -------------- | ----------------------------------------------------------------- |
-| `index.html`   | the page                                                          |
-| `main.js`      | connecting, the form and loading the slot                         |
-| `loop.js`      | the slot data, reading bits, and finding the loop in T5577 blocks |
-| `selftest.mjs` | `node selftest.mjs` checks `loop.js` on made-up loops             |
-| `firmware/`    | the experiment's build                                            |
+| file           | what                                                                           |
+| -------------- | ------------------------------------------------------------------------------ |
+| `index.html`   | the page                                                                       |
+| `main.js`      | the form, and the page's part of the slot table                                |
+| `loop.js`      | the slot data, reading bits, and finding the loop in T5577 blocks              |
+| `modes.js`     | the four modes' names, and the door test's slots                               |
+| `selftest.mjs` | `node selftest.mjs` checks `loop.js`, and runs the page against a simulated CU |
+| `firmware/`    | the experiment's build                                                         |
+
+The connect, slot, backup and results steps are `../common/fsk-page.js`, which the auto page and others share.
 
 GPL-3.0.

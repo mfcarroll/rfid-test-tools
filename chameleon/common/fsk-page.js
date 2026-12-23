@@ -7,6 +7,10 @@
 //   lacks:      what a firmware without command 3120 lacks, after "this firmware" ("has no self-trim support")
 //   flashIt:    what to flash then, after "Flash" ("the test firmware")
 //   plan:       each slot's preset when the page opens, slot 1 first
+//   cards:      the card types the page copies, as F.EMU_ID. Without it, F.EMU_ID's.
+//   source:     { label, type, card() }: a card the page itself holds, offered beside the slots' cards. card() returns
+//               its bytes, or throws an error that says what is wrong with it.
+//   connected(page, r): runs after the CU connects, before the plan table is drawn. r is the 3120 reply.
 //   hasResults(r): whether a 3120 reply shows the CU has already seen a reader
 //   readMore(cu, req): a second command's reply, kept beside 3120's as page.more. req is empty to read it, or
 //               reqClear() to clear it. Throws an error with noSupport set if the firmware lacks the command.
@@ -30,7 +34,7 @@ import {
   isBuild,
   showFirmware,
 } from "./flash-ui.js";
-import { openCU, cuConnectCard } from "./session.js";
+import { openCU, cuConnectCard, watchDisconnect } from "./session.js";
 import * as F from "./fsk.js";
 import {
   $,
@@ -45,6 +49,11 @@ import {
 export function fskPage(variant) {
   const V = variant,
     X = variant.presets;
+  const EMU_ID = V.cards ?? F.EMU_ID;
+  /** @type {Record<number, number[]>} */
+  const LF_CARD = { ...F.LF_CARD };
+  for (const [type, [get, set]] of Object.entries(V.cards ?? {}))
+    LF_CARD[type] = [get, set, 0];
   cuConnectCard({
     extra: "It works with the Chameleon Ultra only, not the Lite.",
   });
@@ -134,12 +143,22 @@ export function fskPage(variant) {
         throw e;
       }
       // A CU that has already seen a reader goes straight to its results.
+      if (support) V.connected?.(page, last);
       if (support && V.hasResults(last)) await showResults();
       else {
         renderPlan();
         setState("ready");
       }
     });
+
+  // At the reader and on the results the CU is meant to be unplugged, so only the setup goes back to Connect.
+  watchDisconnect(
+    () => cu,
+    () => {
+      cu = null;
+      if ($("app").dataset.state === "ready") setState("connect");
+    },
+  );
 
   bindFlashButtons({
     firmware: V.firmware,
@@ -162,6 +181,15 @@ export function fskPage(variant) {
   V.plan.forEach((mode, i) => plan.set(i, mode));
   page.plan = plan;
 
+  // The card to copy: { lfType, slot }, with slot null for the page's own card. Null if there is no card.
+  function cardSource() {
+    const v = $("src").value;
+    if (v === "") return null;
+    return v === "page"
+      ? { slot: null, lfType: V.source.type }
+      : last.slots[Number(v)];
+  }
+
   function renderPlan() {
     const r = last,
       tb = $("plan"),
@@ -169,16 +197,17 @@ export function fskPage(variant) {
     if (!r) return;
     const prev = src.value;
     src.textContent = "";
-    const fsk = r.slots.filter((s) => F.EMU_ID[s.lfType]);
+    const fsk = r.slots.filter((s) => EMU_ID[s.lfType]);
     for (const s of fsk)
       src.append(
         new Option(`slot ${s.slot + 1}: ${F.lfName(s.lfType)}`, s.slot),
       );
-    if (!fsk.length)
-      src.append(new Option("no HID Prox, Paradox or ioProx slot", ""));
+    if (V.source) src.append(new Option(V.source.label, "page"));
+    const any = fsk.length > 0 || !!V.source;
+    if (!any) src.append(new Option("no HID Prox, Paradox or ioProx slot", ""));
     if ([...src.options].some((o) => o.value === prev)) src.value = prev;
-    src.disabled = !fsk.length;
-    const from = src.value === "" ? null : r.slots[Number(src.value)];
+    src.disabled = !any;
+    const from = cardSource();
     tb.textContent = "";
     for (const s of r.slots) {
       const tr = document.createElement("tr");
@@ -204,7 +233,7 @@ export function fskPage(variant) {
       tb.append(tr);
     }
     $("apply").disabled = !from || !plan.size;
-    renderScanSlots();
+    if ($("scan")) renderScanSlots();
   }
 
   // The slot a card is read into: by default the first slot with no LF card. If every slot has one, the person
@@ -225,15 +254,24 @@ export function fskPage(variant) {
     sel.value = prev !== "" ? prev : empty ? String(empty.slot) : "";
     $("scan").disabled = sel.value === "";
   }
-  $("scanslot").onchange = () =>
-    ($("scan").disabled = $("scanslot").value === "");
+  if ($("scan"))
+    $("scanslot").onchange = () =>
+      ($("scan").disabled = $("scanslot").value === "");
   $("src").onchange = renderPlan;
 
   $("apply").onclick = () =>
     run("set up the test", async () => {
-      const from = last.slots[Number($("src").value)];
+      const from = cardSource();
       const type = from.lfType,
-        [get, set, len] = F.EMU_ID[type];
+        [get, set, len] = EMU_ID[type];
+      const own = from.slot === null; // the page's own card
+      let card = null;
+      try {
+        if (own) card = V.source.card();
+      } catch (e) {
+        planInfo(e.message, false);
+        return;
+      }
       const targets = [...plan.entries()].sort((a, b) => a[0] - b[0]);
       const replaced = targets
         .filter(([t]) => t !== from.slot && last.slots[t].lfType)
@@ -243,12 +281,15 @@ export function fskPage(variant) {
           ([t]) =>
             t !== from.slot &&
             last.slots[t].lfType &&
-            !F.LF_CARD[last.slots[t].lfType],
+            !LF_CARD[last.slots[t].lfType],
         )
         .map(([t]) => `slot ${t + 1} (${F.lfName(last.slots[t].lfType)})`);
       if (
         !confirm(
-          `Copy the ${F.lfName(type)} card from slot ${from.slot + 1} into ${targets.map(([t]) => t + 1).join(", ")}` +
+          (own
+            ? `Put ${V.source.label} into `
+            : `Copy the ${F.lfName(type)} card from slot ${from.slot + 1} into `) +
+            `slot${targets.length > 1 ? "s" : ""} ${targets.map(([t]) => t + 1).join(", ")}` +
             `${V.confirmModes ?? ""}? A backup of every slot downloads first.` +
             (replaced.length
               ? `\n\nThis replaces the LF card in ${replaced.join(", ")}.`
@@ -260,15 +301,17 @@ export function fskPage(variant) {
         )
       )
         return;
-      await backupNow();
-      $("planinfo").textContent = "reading the card…";
-      await cu.ok(F.CMD.SET_ACTIVE_SLOT, F.reqSlot(from.slot));
-      let card = (await cu.ok(get)).data.slice(0, len);
-      if (card.length !== len)
-        throw new Error(
-          `the card in slot ${from.slot + 1} is ${card.length} bytes, expected ${len}`,
-        );
       try {
+        await backupNow();
+        if (!own) {
+          $("planinfo").textContent = "reading the card…";
+          await cu.ok(F.CMD.SET_ACTIVE_SLOT, F.reqSlot(from.slot));
+          card = (await cu.ok(get)).data.slice(0, len);
+        }
+        if (card.length !== len)
+          throw new Error(
+            `the card to copy is ${card.length} bytes, expected ${len}`,
+          );
         for (const [t, mode] of targets) {
           $("planinfo").textContent = `slot ${t + 1}…`;
           if (t !== from.slot) {
@@ -296,13 +339,17 @@ export function fskPage(variant) {
         const c = await checkSlots({ type, card }, targets[0][0]);
         await cu.ok(F.CMD.SLOT_DATA_CONFIG_SAVE);
         log(`saved; slot ${targets[0][0] + 1} is active`);
+        last = await exp(F.reqQuery());
+        more = await readMore();
+        renderPlan();
         planInfo(`Done. Slot ${targets[0][0] + 1} is active. ${c.text}`, c.ok);
+      } catch (e) {
+        planInfo(`The setup didn't finish: ${e.message}`, false);
+        throw e;
       } finally {
-        card.fill(0);
+        card?.fill(0);
         card = null;
       }
-      last = await exp(F.reqQuery());
-      renderPlan();
     });
 
   // Read a card on the CU's antenna into a slot. The CU goes back to tag mode afterwards, even if the read fails.
@@ -326,7 +373,7 @@ export function fskPage(variant) {
     }
     return null;
   }
-  $("scan").onclick = () =>
+  const scanIntoSlot = () =>
     run("read a card", async () => {
       const t = Number($("scanslot").value),
         was = last.slots[t].lfType;
@@ -334,7 +381,7 @@ export function fskPage(variant) {
         was &&
         !confirm(
           `Replace the ${F.lfName(was)} card in slot ${t + 1}? A backup of every slot downloads first.` +
-            (F.LF_CARD[was]
+            (LF_CARD[was]
               ? ""
               : `\n\n⚠ The backup can't hold slot ${t + 1} (${F.lfName(was)}). This firmware can't read that card type, and replacing it loses the card.`),
         )
@@ -379,6 +426,7 @@ export function fskPage(variant) {
       $("src").value = String(t);
       renderPlan();
     });
+  if ($("scan")) $("scan").onclick = scanIntoSlot;
 
   // Clearing first makes the results this reader's alone: a slot keeps the reader it learned last.
   async function clearAll() {
@@ -409,7 +457,7 @@ export function fskPage(variant) {
     try {
       for (const t of [...plan.keys()].sort((a, b) => a - b)) {
         const type = last.slots[t].lfType,
-          io = F.EMU_ID[type];
+          io = EMU_ID[type];
         let card = null;
         if (io) {
           await cu.ok(F.CMD.SET_ACTIVE_SLOT, F.reqSlot(t));
@@ -619,7 +667,7 @@ export function fskPage(variant) {
       const n = await cu.cmd(F.CMD.GET_SLOT_TAG_NICK, F.reqSlotLf(s.slot));
       if (n.status === STATUS_SUCCESS)
         e.nick = new TextDecoder().decode(n.data);
-      const io = F.LF_CARD[s.lfType];
+      const io = LF_CARD[s.lfType];
       if (io) {
         await cu.ok(F.CMD.SET_ACTIVE_SLOT, F.reqSlot(s.slot));
         e.card = F.hex((await cu.ok(io[0])).data.slice(io[2]));
@@ -677,7 +725,7 @@ export function fskPage(variant) {
         if (!e.lfType) {
           await cu.cmd(F.CMD.DELETE_SLOT_SENSE_TYPE, F.reqSlotLf(e.slot)); // the slot had no LF card
         } else {
-          const io = F.LF_CARD[e.lfType];
+          const io = LF_CARD[e.lfType];
           if (!io)
             throw new Error(
               `slot ${e.slot + 1}: this firmware can't write ${F.lfName(e.lfType)}`,
@@ -716,6 +764,7 @@ export function fskPage(variant) {
       );
       $("backupinfo").textContent = "restored";
       last = await exp(F.reqQuery());
+      more = await readMore();
       if ($("app").dataset.state === "done") render(last);
       else renderPlan();
     });
