@@ -14,6 +14,8 @@ export const CMD = {
   SET_SLOT_TAG_NICK: 1007,
   SLOT_DATA_CONFIG_SAVE: 1009,
   GET_SLOT_INFO: 1019,
+  PRESET: 3120,
+  LEARNED: 3130,
   SET_EMU: 5090,
   GET_EMU: 5091,
 };
@@ -22,6 +24,7 @@ export const NICK = "FSK2a loop";
 export const MAX_DATA_BITS = 96;
 export const MAX_LOOP_BITS = 256;
 const SENSE_LF = 1;
+const SENSE_HF = 2;
 const MANCHESTER = 1;
 
 export { lfName, parseSlotInfo } from "../common/slots.js";
@@ -31,6 +34,31 @@ export const reqSlot = (slot) => Uint8Array.of(slot);
 export const reqSlotType = (slot, type) =>
   Uint8Array.of(slot, type >> 8, type & 0xff);
 export const reqEnableLf = (slot) => Uint8Array.of(slot, SENSE_LF, 1);
+export const reqDisableHf = (slot) => Uint8Array.of(slot, SENSE_HF, 0);
+export const reqPreset = (slot, preset) => Uint8Array.of(slot, preset);
+export const reqClear = () => Uint8Array.of(0xc1); // what the slots learned and the fields they saw
+
+// How a slot plays the loop: the firmware's preset for the slot (command 3120). With no preset set, a loop slot plays
+// as NORMAL.
+export const UNSET = 0xff;
+export const MODES = [
+  { name: "Normal", preset: 0x08 },
+  { name: "Fresh start", preset: 0x10 },
+  { name: "Active drive", preset: 0xd6 },
+  { name: "Auto", preset: 0xd7 },
+];
+
+// The reader each slot learned, from 3130's reply: its frequency against 125 kHz in ppm, or null.
+/** @param {Uint8Array} d */
+export function learnedPpm(d) {
+  if (d[0] !== 2) throw new Error(`3130 reply version ${d[0]}, not 2`);
+  const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  // 27 bytes a slot: preset, learned, one result, then the learned ppm x10
+  return Array.from({ length: 8 }, (_, s) =>
+    d[2 + 27 * s + 1] ? v.getInt32(2 + 27 * s + 3) / 10 : null,
+  );
+}
+
 export function reqNickLf(slot, name) {
   const b = new TextEncoder().encode(name).slice(0, 32);
   const r = new Uint8Array(2 + b.length);

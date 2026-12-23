@@ -156,6 +156,74 @@
             </p>
             <p class="note" id="loadinfo"></p>
           </div>
+
+          <div class="gap-top">
+            <div class="title">Door test: the same loop in four slots</div>
+            <p class="note">
+              If a reader accepts the loop only some of the time, this shows
+              which way of playing it suits that reader. The page puts the loop
+              above into four slots, in the order below, and turns HF off in
+              them.
+            </p>
+            <dl class="options-list">
+              <dt>Normal</dt>
+              <dd>
+                As Load into the slot plays it: ten loops, then a check that the
+                reader is still there. If the reader's field pulses, the loop
+                often starts part-way through.
+              </dd>
+              <dt>Fresh start</dt>
+              <dd>
+                The loop starts from its beginning each time the reader's field
+                comes on, as a real tag's does.
+              </dd>
+              <dt>Active drive</dt>
+              <dd>
+                Fresh start with a stronger signal: the CU drives its coil at
+                the frequency it measures from the reader. It can work further
+                away, but some readers can't read it up close.
+              </dd>
+              <dt>Auto</dt>
+              <dd>Fresh start and active drive in turns.</dd>
+            </dl>
+            <p class="note warn" id="need4" hidden>
+              This firmware plays the loop only as Normal. For the door test,
+              flash the FSK2a loop build below, then connect again.
+            </p>
+            <div class="row gap-top">
+              <label
+                >Slots
+                <select id="slots4">
+                  <option value="0">1 to 4</option>
+                  <option value="4" selected>5 to 8</option>
+                </select></label
+              >
+              <button id="setup4" class="primary" disabled>
+                Set up the four slots
+              </button>
+            </div>
+            <p class="note gap-top">
+              This replaces the LF cards in those slots. HF stays off in them
+              until you turn it on again in the CU app.
+            </p>
+            <p class="note" id="info4"></p>
+            <p class="note">
+              At the reader, try each slot about ten times: five close up and
+              five a few centimetres away. Take the CU away from the reader
+              between tries, and note how often each slot works. The CU's A and
+              B buttons change the slot unless you have set them to do something
+              else.
+            </p>
+            <div class="row gap-top">
+              <button id="results4" disabled>Read the results</button>
+            </div>
+            <p class="note gap-top">
+              The results show how many times each slot saw a reader's field,
+              and the frequency Active drive and Auto measured. They don't
+              include the card. Setting up the slots clears the results.
+            </p>
+            <pre id="report4" hidden></pre>
+          </div>
         </div>
 
         <div class="aside">
@@ -183,14 +251,15 @@
           "../common/ble.js": "../common/ble.js?v=af8bf6900e",
           "../common/cu.js": "../common/cu.js?v=25333b7ec7",
           "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
+          "../common/fsk.js": "../common/fsk.js?v=0c2a324d9a",
           "../common/session.js": "../common/session.js?v=e837cc3972",
           "../common/slots.js": "../common/slots.js?v=ca14c3948d",
-          "./loop.js": "./loop.js?v=45042d8ae5",
+          "./loop.js": "./loop.js?v=1b8beb9c3e",
           "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
           "../../common/version.js": "../../common/version.js?v=dc0bc06847"
         }
       }
     </script>
-    <script type="module" src="main.js?v=49e867ccfd"></script>
+    <script type="module" src="main.js?v=960cc44cbb"></script>
   </body>
 </html>

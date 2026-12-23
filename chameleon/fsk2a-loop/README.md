@@ -32,8 +32,26 @@ There are two ways to fill in the fields:
 Load into the slot replaces the slot's LF card with the loop and makes the slot active. The page then reads the slot
 back and checks that it holds what it sent.
 
-⚠ The page only checks that the CU stored the loop. Whether a reader accepts it hasn't been tried with a real
-reader.
+⚠ The page only checks that the CU stored the loop. A Proxmark reads it, and readers in the field accept it only some
+of the time so far. The door test below is for finding out why.
+
+## The door test: four slots
+
+Set up the four slots puts the same loop in slots 1 to 4 or 5 to 8, one per mode, and turns HF off in them:
+
+| mode         | how it plays                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Normal       | ten loops, then a check that the reader is still there                                                                    |
+| Fresh start  | the loop starts from its ones, about 2 ms after the reader's field comes on, each time it comes on                        |
+| Active drive | the same start, with the CU driving its coil at the frequency it measured from the reader                                 |
+| Auto         | fresh start and active drive in turns, one field each. In a field that stays on, turns of four loops that grow to sixteen |
+
+On the bench, a Proxmark pulsed its field 214 ms on and 290 ms off, as one reader does. Normal then gave the reader two
+whole frames in one pulse and one in the next. Fresh start gave two in every pulse. Active drive and Auto gave two in
+most pulses. The Proxmark read the card in every pulse in all four modes. The modes haven't been tried at a door yet.
+
+Setting up replaces the LF cards in the four slots. HF stays off in them until you turn it on again in the CU app.
+Read the results shows how many times each slot saw a reader's field, and the frequency Active drive and Auto measured.
 
 ## Privacy
 
@@ -41,8 +59,10 @@ The page sends the bits only to the CU. The log records the loop's layout (its l
 
 ## Firmware
 
-- `firmware/fsk2a-loop-0d0ea507-ultra-dfu-app.zip`: [`exp/fsk2a-raw-loop`](https://github.com/mfcarroll/ChameleonUltra/tree/exp/fsk2a-raw-loop) at `0d0ea507`, upstream `main` at
-  `d2757aeb` with the loop's tag type added. Reports `v2.3.0-151-g0d0ea50` (2026-12-21 21:20 UTC).
+- `firmware/fsk2a-loop-drives-a9303c9d-ultra-dfu-app.zip`:
+  [`exp/fsk2a-loop-drives`](https://github.com/mfcarroll/ChameleonUltra/tree/exp/fsk2a-loop-drives) at `a9303c9d`: the
+  loop's tag type on `exp/phase-learn` `36abcdce`, a later commit than the auto page's build. Reports
+  `v2.3.0-47-ga9303c9` (2026-12-23 22:15 UTC).
 - `../common/firmware/stock-v2.3.0-ultra-dfu-app.zip`: stock v2.3.0.
 
 Flashing keeps the CU's slots. Stock firmware doesn't have the loop's tag type, so put another card in that slot
@@ -50,7 +70,8 @@ before flashing stock.
 
 The tag type is 290. Command 5090 sets the slot's loop and 5091 reads it back. The slot data is 16 bytes: the number
 of data bits, the number of zeros, the number of ones, a flags byte (bit 0 for Manchester pairs), then the data bits,
-first bit in the top bit of byte 4. These numbers are only in this experiment, not in upstream firmware.
+first bit in the top bit of byte 4. Command 3120 sets a slot's mode: `0x08` Normal, `0x10` Fresh start, `0xd6` Active
+drive, `0xd7` Auto. These numbers are only in this experiment, not in upstream firmware.
 
 ## Files
 
