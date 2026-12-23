@@ -214,19 +214,38 @@ function showReport() {
     .trim();
   $("resultbox").hidden = false;
 }
+// Web Serial on macOS has lost bytes of replies of about 4 KB. Pieces of 1 KB have arrived whole on the interactive
+// page, which reads its log the same way over USB.
+const STREAM_PIECE = 1024; // bytes
+// One piece of the flash log, asked for up to three times.
+async function streamPiece(offset) {
+  for (let tries = 1; ; tries++) {
+    try {
+      const r = await cu.cmd(
+        P.CMD.MEASURE_LOG_READ,
+        P.reqStream(offset, STREAM_PIECE),
+        3,
+      );
+      const d =
+        r.status === P.STATUS.SUCCESS ? P.parseStreamReply(r.data) : null;
+      if (!d) throw new Error(`status 0x${r.status.toString(16)}`);
+      return d;
+    } catch (e) {
+      log(
+        `reading the flash log at byte ${offset}: ${e.message}${tries < 3 ? ", trying again" : ""}`,
+      );
+      if (tries >= 3)
+        throw new Error(`the flash log stopped at byte ${offset}`);
+    }
+  }
+}
 // Log version 6: the flash log's stream, in pieces, until its end.
 async function readStream() {
   const parts = [];
   let offset = 0,
     end = Infinity;
   while (offset < end) {
-    const r = await cu.cmd(
-      P.CMD.MEASURE_LOG_READ,
-      P.reqStream(offset, 2048),
-      8,
-    );
-    const d = r.status === P.STATUS.SUCCESS ? P.parseStreamReply(r.data) : null;
-    if (!d) throw new Error(`the flash log stopped at byte ${offset}`);
+    const d = await streamPiece(offset);
     end = d.end;
     if (!d.bytes.length) break;
     parts.push(d.bytes.slice());
