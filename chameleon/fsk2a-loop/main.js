@@ -8,7 +8,7 @@ import {
   isBuild,
   showFirmware,
 } from "../common/flash-ui.js";
-import { openCU } from "../common/session.js";
+import { openCU, watchDisconnect, cuConnectCard } from "../common/session.js";
 import {
   $,
   log,
@@ -18,6 +18,8 @@ import {
   showFooter,
 } from "../../common/page.js";
 import * as L from "./loop.js";
+
+cuConnectCard();
 
 const TEST = {
   zip: "firmware/fsk2a-loop-0d0ea507-ultra-dfu-app.zip",
@@ -134,7 +136,6 @@ const connectCU = () =>
       if (!cu) return;
       fw = await cu.version();
     } catch (e) {
-      $("connectinfo").textContent = `Couldn't connect: ${e.message}`;
       $("fwinfo").textContent = `Couldn't connect: ${e.message}`;
       throw e;
     }
@@ -152,14 +153,19 @@ const connectCU = () =>
       !hasType || other,
     );
     await showSlots();
-    $("connectinfo").textContent = "Connected";
-    $("continue").hidden = false;
     setState("ready");
   });
 
 $("connect").onclick = connectCU;
 $("reconnect").onclick = connectCU;
-$("continue").onclick = () => setState("ready");
+watchDisconnect(
+  () => cu,
+  () => {
+    cu = null;
+    hasType = false;
+    setState("connect");
+  },
+);
 
 bindFlashButtons({
   firmware: { test: TEST, stock: STOCK },
@@ -171,7 +177,6 @@ bindFlashButtons({
   busy: () => (isBusy() ? "wait for the current step to finish" : null),
   done: (f) => {
     $("connectinfo").textContent = `Flashed ${f.name}. Connect again.`;
-    $("continue").hidden = true;
     hasType = false;
     setState("connect");
   },

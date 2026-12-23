@@ -4,7 +4,8 @@ Page: https://mfcarroll.github.io/rfid-test-tools/chameleon/fsk2a-loop/
 
 The page loads a loop into a CU slot, and the CU then sends that loop to a reader. It's for T5577 tags whose blocks
 hold a format the CU can't emulate. One example is a 7-block tag with an empty block 7 and Manchester-coded
-data in blocks 1 to 6. It requires Chrome or Edge on a computer, with the CU on USB.
+data in blocks 1 to 6. It connects over USB in Chrome or Edge on a computer, or over Bluetooth in the same browsers and
+in the Bluefy app on an iPhone. Loading the loop and flashing the firmware both work over either link.
 
 ## The loop
 
