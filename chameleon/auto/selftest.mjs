@@ -1,5 +1,5 @@
-// node selftest.mjs: checks auto.js's 3130 parser on a made-up reply in the test firmware's layout (exp/phase-learn
-// 9999ffc8, lf_tag_em_quick_status()): version 2, the quick-trim part, then the test records 0x51 to 0x5D.
+// node selftest.mjs: checks auto.js's 3130 parser on a made-up reply in the test firmware's layout (exp/printer-u1-test
+// 8c6c0c45, lf_tag_em_quick_status()): version 2, the quick-trim part, then the test records 0x51 to 0x5D.
 import assert from "node:assert/strict";
 import * as A from "./auto.js";
 
@@ -37,9 +37,9 @@ for (let k = 0; k < 4; k++) u16(0);
 (u8(0x5b), u32(3));
 const log = [];
 for (let k = 0; k < 16; k++) log.push([0, 0, 0]);
-log[0] = [1 | (1 << 4), 126, 0]; // started on U1, 1 swap
+log[0] = [1 | (3 << 2) | (1 << 4), 126, 0]; // started on U1, both start points, 1 swap
 log[1] = [2, 127, 160]; // started on stock, a stock turn trimmed
-log[2] = [1, 125, 161];
+log[2] = [1 | (1 << 3), 125, 161]; // the second start point
 for (let i = 0; i < 16; i++) {
   const [f, ms, gap] = log[(3 + i) % 16];
   (u8(f), u16(ms), u16(gap));
@@ -65,11 +65,12 @@ assert.deepEqual(
     f.swaps,
     f.ms,
     f.gapMs,
+    f.starts,
   ]),
   [
-    [true, false, 1, 126, 0],
-    [false, true, 0, 127, 160],
-    [true, false, 0, 125, 161],
+    [true, false, 1, 126, 0, [1, 2]],
+    [false, true, 0, 127, 160, []],
+    [true, false, 0, 125, 161, [2]],
   ],
 );
 assert.equal(A.presetName(0xd7), "auto + exact bits + fast start");
@@ -78,4 +79,16 @@ assert.equal(
   A.presetName(0xd6),
   "quick learn + recheck + exact bits + fast start",
 );
+assert.equal(A.PLANS[3].map((p) => p.toString(16)).join(), "d7,f7,f6");
+assert.equal(new Set(A.CHOICES.map(A.presetName)).size, A.CHOICES.length);
+assert.equal(
+  A.presetName(0xf7),
+  "auto, two start points + exact bits + fast start",
+);
+assert.equal(
+  A.presetName(0xf6),
+  "quick learn + recheck + exact bits + fast start, no pauses",
+);
+assert.equal(A.presetNick(4, 0xf7).endsWith(" auto2+x+f"), true);
+assert.equal(A.presetNick(4, 0xf6).endsWith(" quick+r+x+f-p"), true);
 console.log("auto selftest ok");

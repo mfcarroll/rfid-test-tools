@@ -51,11 +51,11 @@
             <h2 class="gap-top">Set up the slots</h2>
             <p class="note">
               The page copies one HID Prox card into three slots and sets each
-              slot's mode: slot 1 auto, the default, slot 2 quick learn with the
-              recheck, and slot 3 stock with the same timing as slot 1. The page
-              sets the mode of each slot it uses, whatever another test firmware
-              left there. A backup of every slot downloads before anything
-              changes.
+              slot's mode: slot 1 auto, the default, slot 2 auto with two start
+              points, and slot 3 quick learn with no pauses. They differ in how
+              the CU drives its coil. The page sets the mode of each slot it
+              uses, whatever another test firmware left there. A backup of every
+              slot downloads before anything changes.
             </p>
             <div class="row gap-top">
               <label class="note"
@@ -95,8 +95,8 @@
               <p class="note">
                 Only the slots' LF side changes. An HF card in the same slot
                 stays. Each slot gets an LF nickname naming its mode, e.g. "HID
-                Prox auto+x+f" (+r recheck, +x exact bits, +f fast start, -w no
-                watch).
+                Prox auto+x+f" (auto2 two start points, +r recheck, +x exact
+                bits, +f fast start, -w no watch, -p no pauses).
               </p>
             </details>
             <div class="row gap-top">
@@ -120,12 +120,13 @@
             <li>Unplug the CU and take it to the reader. Start on slot 1.</li>
             <li>
               Hold the CU flat on the reader for about 5 seconds, or until the
-              reader answers. Slots 1 and 2 learn each reader they meet. Slot 3
-              doesn't learn.
+              reader answers. Each slot learns the readers it meets.
             </li>
             <li>
-              Take the CU away and wait until its lights go off. Then do the
-              same with each slot, and go round the slots two or three times.
+              Take the CU away and wait until its lights go off. Slot 3 can take
+              2 seconds longer than the others to notice the reader has gone.
+              Then do the same with each slot, and go round the slots two or
+              three times.
             </li>
             <li>
               Note for each hold the slot, whether the reader answered (or the
@@ -133,7 +134,8 @@
             </li>
             <li>
               Test the readers in turn, without clearing in between. Going from
-              one reader to another is part of the test.
+              one reader to another is part of the test, so finish by going back
+              to the first one.
             </li>
           </ol>
           <p class="note gap-top">
@@ -208,7 +210,7 @@
           <div class="small"><b>Firmware</b></div>
           <p class="note">
             The test firmware adds auto to the quick-trim modes (<a
-              href="https://github.com/mfcarroll/ChameleonUltra/tree/exp/phase-learn"
+              href="https://github.com/mfcarroll/ChameleonUltra/tree/exp/printer-u1-test"
               >source</a
             >). Flashing keeps your slots and saved cards, and clears what the
             slots learned. When you're done, flash stock back, or use "Flash a
@@ -225,14 +227,26 @@
             <b>auto</b>: fields take turns between quick learn's drive and
             stock. Each field starts on the one the field before didn't start
             on. A field that stays on swaps after four frames (about 0.15 s),
-            and the turns grow to sixteen frames (about 0.6 s). At a new reader
-            auto plays stock until it has learned the reader's frequency, which
-            takes a 5 ms look. In a good position that is before the first
-            frame. Far from the reader it can take several tries. Short looks
-            while it plays then check the reader, and auto relearns at a
-            different one. Once a field's looks have confirmed the reader, or
-            learned a new one, stock's turns in that field also keep time with
-            the reader.
+            and the turns grow to sixteen frames (about 0.6 s). On the drive,
+            the CU stops for about 1 ms after every four frames to check that
+            the reader is still there. At a new reader auto plays stock until it
+            has learned the reader's frequency, which takes a 5 ms look. In a
+            good position that is before the first frame. Far from the reader it
+            can take several tries. Short looks while it plays then check the
+            reader, and auto relearns at a different one. Once a field's looks
+            have confirmed the reader, or learned a new one, stock's turns in
+            that field also keep time with the reader.
+          </li>
+          <li>
+            <b>auto, two start points</b>: auto, but each turn on the drive
+            starts at the other of two points in the reader's carrier wave. The
+            start point changes how strong the card looks to the reader, and the
+            better one can differ between readers.
+          </li>
+          <li>
+            <b>no pauses</b> (quick learn only): the drive plays frame after
+            frame with no stops, and checks for the reader every 2 seconds. A
+            reader may need several frames in a row.
           </li>
           <li>
             <b>stock</b>: the CU switches a load across its coil, like a real
@@ -310,9 +324,9 @@
             Command 3120 sets each slot's mode: 0 stock, 1 drive, 2 quick learn,
             3 auto, plus <code>0x04</code> exact bits, <code>0x08</code> no
             watch, <code>0x10</code> fast start and <code>0x80</code> recheck
-            (with quick learn). It accepts <code>0x20</code> and
-            <code>0x40</code>
-            with quick learn, the research builds' flags, which change nothing.
+            (with quick learn). <code>0x20</code> gives auto two start points,
+            and gives quick learn a drive with no pauses. <code>0x40</code>, a
+            research build's flag, changes nothing with either.
             <code>0xFF</code> unsets a slot, which then plays its type's
             default: <code>0xd7</code> (auto) for HID Prox, stock for ioProx. It
             also reports the modes and the fields seen. <code>0xC1</code> clears
@@ -326,7 +340,8 @@
             field skipped the recheck, and what ended the field), which the
             report lists. Test records follow. The page reads two: auto's counts
             (<code>0x57</code>) and its last 16 fields (<code>0x5B</code>: the
-            drive each started on, its swaps, its length and the gap before it).
+            drive each started on, its swaps, its start points, its length and
+            the gap before it).
             <code>0xC1</code> clears it.
           </li>
           <li>
@@ -353,7 +368,7 @@
     <script type="importmap">
       {
         "imports": {
-          "./auto.js": "./auto.js?v=cbb386e356",
+          "./auto.js": "./auto.js?v=231974dc5f",
           "../common/ble.js": "../common/ble.js?v=af8bf6900e",
           "../common/cu.js": "../common/cu.js?v=25333b7ec7",
           "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
@@ -361,13 +376,13 @@
           "../common/fsk.js": "../common/fsk.js?v=de1d76f77e",
           "../common/session.js": "../common/session.js?v=e837cc3972",
           "../common/slots.js": "../common/slots.js?v=cc03d15bd8",
-          "../faststart/faststart.js": "../faststart/faststart.js?v=8a3517ef6f",
+          "../faststart/faststart.js": "../faststart/faststart.js?v=2cdfd66e0b",
           "../quicktrim/quicktrim.js": "../quicktrim/quicktrim.js?v=065cf27345",
           "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
           "../../common/version.js": "../../common/version.js?v=dc0bc06847"
         }
       }
     </script>
-    <script type="module" src="main.js?v=9f1d9bfa69"></script>
+    <script type="module" src="main.js?v=bd2df2b152"></script>
   </body>
 </html>

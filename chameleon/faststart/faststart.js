@@ -82,6 +82,7 @@ const FL_END = [
   "watch: 5 s backstop",
   "2 s check",
   "went while measured",
+  "2 s check", // the auto page's firmware, on a drive with no pauses
 ];
 export function parseQuick(d) {
   const ver = d[0];

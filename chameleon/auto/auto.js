@@ -1,13 +1,18 @@
 // The auto field test: the quick-trim presets (../quicktrim/quicktrim.js) plus mode 3, auto, and auto's record of
 // its last fields. No DOM, no Web Serial in here.
 //
-// The test firmware (fork branch exp/phase-learn) adds mode 3 to the quick-trim modes. An auto slot learns the
+// The test firmware (fork branch exp/printer-u1-test, on exp/phase-learn) adds mode 3 to the quick-trim modes. An auto slot learns the
 // reader's frequency from a 5 ms look before its first frame at a new reader, and checks it with short looks while it
 // plays. Until it has learned one, it plays only stock. Its fields take turns between two drives: U1 at the learned
 // trim, and stock (LF_MOD). Each field starts on the drive the field before didn't start on. A field that stays on
 // swaps drive after 4, 4, 8 and 8 frames, then every 16. A stock turn plays at the learned trim once the field's
 // looks have confirmed or learned the reader. The firmware writes auto as 0xd7, with the quick learn and
 // recheck flags set. A slot with no preset set plays its type's default: 0xd7 for HID Prox, stock for ioProx.
+//
+// On the drive this build plays four frames between field checks. The build before played two. Flag 0x20 picks one of
+// two other ways to play the drive, for a printer reader that hasn't read it: with auto, each turn on the drive
+// starts at the other of two points in the reader's carrier cycle, and with quick learn the drive plays without a
+// pause and checks the field every 2 s.
 
 import { EXACT_BITS, UNSET, FSK_TYPES, lfName } from "../common/fsk.js";
 import * as Q from "../quicktrim/quicktrim.js";
@@ -22,32 +27,36 @@ import { fieldText, quickText, farOff } from "../quicktrim/quicktrim.js";
 export const AUTO = 3;
 export const DEFAULT =
   AUTO | Q.QUICK_LEARN | Q.RECHECK | EXACT_BITS | Q.FAST_START; // 0xd7
-export const QUICK_DEFAULT = Q.DEFAULT; // 0xd6
+export const TEST_PLAY = 0x20;
+export const AUTO_TWO_STARTS = DEFAULT | TEST_PLAY; // 0xf7
+export const NO_PAUSE = Q.DEFAULT | TEST_PLAY; // 0xf6
 
 export const isAuto = (p) => (p & 3) === AUTO;
+const isNoPause = (p) => Q.isQuick(p) && (p & TEST_PLAY) !== 0;
 // Auto and quick learn both learn the reader.
 export const learns = (p) => (p & 3) >= 2;
 
-// The choices offered: auto first, then the quick-trim page's.
-export const CHOICES = [DEFAULT, ...Q.CHOICES];
+// The choices offered: auto first, then the two other ways to play the drive, then the quick-trim page's.
+export const CHOICES = [DEFAULT, AUTO_TWO_STARTS, NO_PAUSE, ...Q.CHOICES];
 
 export const presetName = (p) =>
   isAuto(p)
     ? "auto" +
+      (p & TEST_PLAY ? ", two start points" : "") +
       (p & EXACT_BITS ? " + exact bits" : "") +
       (p & Q.FAST_START ? " + fast start" : "")
-    : Q.presetName(p);
+    : Q.presetName(p) + (isNoPause(p) ? ", no pauses" : "");
 // A slot nickname for a preset, e.g. "HID Prox auto+x+f" (the CU allows 32 bytes).
 export const presetNick = (lfType, p) =>
   isAuto(p)
-    ? `${lfName(lfType)} auto${p & EXACT_BITS ? "+x" : ""}${p & Q.FAST_START ? "+f" : ""}`
-    : Q.presetNick(lfType, p);
+    ? `${lfName(lfType)} auto${p & TEST_PLAY ? "2" : ""}${p & EXACT_BITS ? "+x" : ""}${p & Q.FAST_START ? "+f" : ""}`
+    : Q.presetNick(lfType, p) + (isNoPause(p) ? "-p" : "");
 
-// Test plans, in the order the modes go into slots. Slot 1 auto, the default. Slot 2 quick learn with the recheck,
-// the U1 drive alone. Slot 3 stock with the same timing. The 4-slot plan adds plain stock.
+// Test plans, in the order the modes go into slots. Slot 1 auto, the default. Slot 2 auto with two start points.
+// Slot 3 quick learn with the drive unbroken. The 4-slot plan adds plain stock.
 export const PLANS = {
-  3: [DEFAULT, QUICK_DEFAULT, EXACT_BITS | Q.FAST_START],
-  4: [DEFAULT, QUICK_DEFAULT, EXACT_BITS | Q.FAST_START, 0],
+  3: [DEFAULT, AUTO_TWO_STARTS, NO_PAUSE],
+  4: [DEFAULT, AUTO_TWO_STARTS, NO_PAUSE, 0],
 };
 
 // Command 3130's reply: the quick-trim layout, then test records, each a tag byte and a fixed length. The page reads
@@ -88,6 +97,8 @@ export function parseQuick(d) {
         fields.push({
           startU1: (d[e] & 1) !== 0,
           stockTrimmed: (d[e] & 2) !== 0,
+          // The start points its turns on the drive used: 1, 2 or both. Firmware before this build leaves it empty.
+          starts: [1, 2].filter((k) => d[e] & (2 << k)),
           swaps: d[e] >> 4,
           ms: v.getUint16(e + 1),
           gapMs: v.getUint16(e + 3),
@@ -106,7 +117,7 @@ export function parseQuick(d) {
 
 // One of auto's fields, as text.
 export const autoFieldText = (f) =>
-  `${(f.ms / 1000).toFixed(2)} s, started on ${f.startU1 ? "the drive" : "stock"}, ${f.swaps} swap${f.swaps === 1 ? "" : "s"}${f.stockTrimmed ? ", stock trimmed" : ""}, ${(f.gapMs / 1000).toFixed(2)} s after the field before`;
+  `${(f.ms / 1000).toFixed(2)} s, started on ${f.startU1 ? "the drive" : "stock"}, ${f.swaps} swap${f.swaps === 1 ? "" : "s"}${f.stockTrimmed ? ", stock trimmed" : ""}${f.starts.length ? `, start point ${f.starts.join(" and ")}` : ""}, ${(f.gapMs / 1000).toFixed(2)} s after the field before`;
 
 // Plain text for pasting into a chat: one line per slot that matters, then the last fields.
 // name(p) names a mode, for a page with its own names.

@@ -1,4 +1,4 @@
-// The auto page (index.html), a copy of ../quicktrim/ for the fork's exp/phase-learn build, which adds mode 3, auto.
+// The auto page (index.html), a copy of ../quicktrim/ for the fork's exp/printer-u1-test build, which adds mode 3, auto.
 // ../common/fsk-page.js runs the page. This file adds a choice of slots and modes, setting a slot's mode, the reader
 // each auto or quick-learn slot learned, and auto's last fields.
 
@@ -30,10 +30,10 @@ const page = fskPage({
   presets: X,
   firmware: {
     test: {
-      zip: "firmware/exp-phase-learn-9999ffc8-ultra-dfu-app.zip",
-      name: "test firmware (phase-learn 9999ffc8)",
-      version: "v2.3.0-47-g9999ffc",
-      time: "2026-12-24T00:36:59Z", // the commit time, in UTC
+      zip: "firmware/exp-printer-u1-test-8c6c0c45-ultra-dfu-app.zip",
+      name: "test firmware (printer-u1-test 8c6c0c45)",
+      version: "v2.3.0-48-g8c6c0c4",
+      time: "2026-12-24T07:05:29Z", // the commit time, in UTC
     },
     stock: {
       zip: "../common/firmware/stock-v2.3.0-ultra-dfu-app.zip",
