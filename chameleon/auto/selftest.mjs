@@ -1,5 +1,5 @@
 // node selftest.mjs: checks auto.js's 3130 parser on a made-up reply in the test firmware's layout (exp/phase-learn
-// 90a2f7c3, lf_tag_em_quick_status()): version 2, the quick-trim part, then the test records 0x51 to 0x5C.
+// 9999ffc8, lf_tag_em_quick_status()): version 2, the quick-trim part, then the test records 0x51 to 0x5D.
 import assert from "node:assert/strict";
 import * as A from "./auto.js";
 
@@ -47,8 +47,13 @@ for (let i = 0; i < 16; i++) {
 (u8(0x5c), u32(0));
 for (let k = 0; k < 48 * 5; k++) u8(0);
 
+u8(0x5a);
+for (let k = 0; k < 8; k++) u16(0);
+u8(0x5d);
+for (let k = 0; k < 204; k++) u8(0);
+
 const d = Uint8Array.from(out);
-assert.equal(d.length, 780);
+assert.equal(d.length, 1002);
 const m = A.parseQuick(d);
 assert.equal(m.slots[0].learned, true);
 assert.deepEqual(m.auto, { stockFields: 5, u1Fields: 7, swaps: 3 });

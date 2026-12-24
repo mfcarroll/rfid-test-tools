@@ -224,12 +224,15 @@
           <li>
             <b>auto</b>: fields take turns between quick learn's drive and
             stock. Each field starts on the one the field before didn't start
-            on, and a field that stays on swaps every two frames. A reader that
-            reads only one of them still gets two whole frames of it. Auto
-            learns the reader's frequency from short looks while it plays, so
-            the card never pauses, and it relearns at a different reader. Once a
-            field's looks have confirmed the reader, or learned a new one,
-            stock's turns in that field also keep time with the reader.
+            on. A field that stays on swaps after four frames (about 0.15 s),
+            and the turns grow to sixteen frames (about 0.6 s). At a new reader
+            auto plays stock until it has learned the reader's frequency, which
+            takes a 5 ms look. In a good position that is before the first
+            frame. Far from the reader it can take several tries. Short looks
+            while it plays then check the reader, and auto relearns at a
+            different one. Once a field's looks have confirmed the reader, or
+            learned a new one, stock's turns in that field also keep time with
+            the reader.
           </li>
           <li>
             <b>stock</b>: the CU switches a load across its coil, like a real
@@ -350,7 +353,7 @@
     <script type="importmap">
       {
         "imports": {
-          "./auto.js": "./auto.js?v=c1a5bb07ed",
+          "./auto.js": "./auto.js?v=cbb386e356",
           "../common/ble.js": "../common/ble.js?v=af8bf6900e",
           "../common/cu.js": "../common/cu.js?v=25333b7ec7",
           "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
@@ -365,6 +368,6 @@
         }
       }
     </script>
-    <script type="module" src="main.js?v=4f2cf2c75a"></script>
+    <script type="module" src="main.js?v=9f1d9bfa69"></script>
   </body>
 </html>

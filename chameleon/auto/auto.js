@@ -2,9 +2,10 @@
 // its last fields. No DOM, no Web Serial in here.
 //
 // The test firmware (fork branch exp/phase-learn) adds mode 3 to the quick-trim modes. An auto slot learns the
-// reader's frequency from short looks while it plays, with no pause in the card. Its fields take turns between two
-// drives: U1 at the learned trim, and stock (LF_MOD). Each field starts on the drive the field before didn't start on,
-// and a field that stays on swaps drive every two frames. A stock turn plays at the learned trim once the field's
+// reader's frequency from a 5 ms look before its first frame at a new reader, and checks it with short looks while it
+// plays. Until it has learned one, it plays only stock. Its fields take turns between two drives: U1 at the learned
+// trim, and stock (LF_MOD). Each field starts on the drive the field before didn't start on. A field that stays on
+// swaps drive after 4, 4, 8 and 8 frames, then every 16. A stock turn plays at the learned trim once the field's
 // looks have confirmed or learned the reader. The firmware writes auto as 0xd7, with the quick learn and
 // recheck flags set. A slot with no preset set plays its type's default: 0xd7 for HID Prox, stock for ioProx.
 
@@ -60,8 +61,10 @@ const TAIL_LEN = {
   0x57: 9,
   0x58: 5,
   0x59: 3,
+  0x5a: 17,
   0x5b: 85,
   0x5c: 245,
+  0x5d: 205,
 };
 const AUTO_LOG_N = 16;
 

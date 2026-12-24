@@ -30,10 +30,10 @@ const page = fskPage({
   presets: X,
   firmware: {
     test: {
-      zip: "firmware/exp-phase-learn-90a2f7c3-ultra-dfu-app.zip",
-      name: "test firmware (phase-learn 90a2f7c3)",
-      version: "v2.3.0-38-g90a2f7c",
-      time: "2026-12-22T09:14:35Z", // the commit time, in UTC
+      zip: "firmware/exp-phase-learn-9999ffc8-ultra-dfu-app.zip",
+      name: "test firmware (phase-learn 9999ffc8)",
+      version: "v2.3.0-47-g9999ffc",
+      time: "2026-12-24T00:36:59Z", // the commit time, in UTC
     },
     stock: {
       zip: "../common/firmware/stock-v2.3.0-ultra-dfu-app.zip",
