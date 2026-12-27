@@ -160,7 +160,7 @@ assert.equal(A.presetNick(4, 0xf6).endsWith(" quick+r+x+f-p"), true);
   );
   assert.match(
     text,
-    /^CU firmware v1, active slot 2\nslot 1: HID Prox, auto, no reader learned, 0 visits\nslot 2:/,
+    /^CU firmware v1, active slot 2\nslot 1: HID Prox, auto, no reader learned, tries recorded: 0\nslot 2:/,
   );
   assert.match(text, /\n  13\. after sleep.*\n  14\. 5\.2 s after/);
   assert.ok(!text.includes("slot 3"));

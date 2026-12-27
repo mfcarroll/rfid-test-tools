@@ -171,7 +171,7 @@ export const visitText = (v) =>
         ? "couldn't measure the reader"
         : "didn't measure the reader"
       : `reader ${ppmText(v.reader)}, signal ${v.ripple}`,
-    `${v.looks} measurements, ${v.refused} refused`,
+    `${v.looks} measurement${v.looks === 1 ? "" : "s"}, ${v.refused} refused`,
     v.knew === null ? "knew no reader" : `knew a reader at ${ppmText(v.knew)}`,
     v.mode,
   ]
@@ -185,7 +185,7 @@ export function report(r, firmware) {
   const lines = [`CU firmware ${firmware}, active slot ${r.active + 1}`];
   for (const s of r.slots.filter(relevant)) {
     lines.push(
-      `slot ${s.slot + 1}: ${lfName(s.lfType)}, ${presetName(s.preset)}, ${s.learned === null ? "no reader learned" : `learned a reader at ${ppmText(s.learned)}`}, ${s.total} visits`,
+      `slot ${s.slot + 1}: ${lfName(s.lfType)}, ${presetName(s.preset)}, ${s.learned === null ? "no reader learned" : `learned a reader at ${ppmText(s.learned)}`}, tries recorded: ${s.total}`,
     );
     const first = s.total - s.visits.length;
     s.visits.forEach((v, i) =>
