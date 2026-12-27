@@ -4,6 +4,9 @@
 //   name:       the report file's prefix
 //   presets:    the page's module: presetName(p), presetNick(lfType, p, slot), report(r, fw, more)
 //   firmware:   { test: { zip, name, version, time }, stock: { zip, name } }
+//   device:     for a firmware that keeps the modes elsewhere than in command 3120: { read(cu), clear(cu), unset }. Both
+//               answer as F.parse() does, with each slot's own preset numbers, and throw an error with noSupport set if
+//               the firmware lacks the command. unset is the preset of a slot restored from another page's backup.
 //   lacks:      what a firmware without command 3120 lacks, after "this firmware" ("has no self-trim support")
 //   flashIt:    what to flash then, after "Flash" ("the test firmware")
 //   plan:       each slot's preset when the page opens, slot 1 first
@@ -76,13 +79,21 @@ export function fskPage(variant) {
       done: ["done", "done", "done", "current"],
     });
 
+  const lacksIt = () =>
+    Object.assign(
+      new Error(`this firmware ${V.lacks}. Flash ${V.flashIt} first`),
+      { noSupport: true },
+    );
   async function exp(req) {
+    if (V.device) {
+      try {
+        return await (req.length ? V.device.clear(cu) : V.device.read(cu));
+      } catch (e) {
+        throw e.noSupport ? lacksIt() : e;
+      }
+    }
     const r = await cu.cmd(F.CMD_EXP_FSK, req);
-    if (r.status === STATUS_INVALID_CMD)
-      throw Object.assign(
-        new Error(`this firmware ${V.lacks}. Flash ${V.flashIt} first`),
-        { noSupport: true },
-      );
+    if (r.status === STATUS_INVALID_CMD) throw lacksIt();
     if (r.status !== STATUS_SUCCESS)
       throw new Error(`3120 returned status 0x${r.status.toString(16)}`);
     return F.parse(r.data);
@@ -660,7 +671,9 @@ export function fskPage(variant) {
         lfType: s.lfType,
         lfEnabled: !!enabled[s.slot * 2 + 1],
         ...(V.backupHf && { hfEnabled: !!enabled[s.slot * 2] }),
-        preset: s.stored,
+        // An older test page would send its own firmware the wrong mode, so it finds none here
+        preset: V.device ? F.UNSET : s.stored,
+        ...(V.device && { options: s.stored }),
         nick: null,
         card: null,
       };
@@ -755,7 +768,11 @@ export function fskPage(variant) {
             F.CMD.SET_SLOT_ENABLE,
             F.reqEnableHf(e.slot, e.hfEnabled),
           );
-        await V.setMode?.(page, e.slot, e.preset);
+        await V.setMode?.(
+          page,
+          e.slot,
+          V.device ? (e.options ?? V.device.unset) : e.preset,
+        );
       }
       await cu.ok(F.CMD.SET_ACTIVE_SLOT, F.reqSlot(b.active));
       await cu.ok(F.CMD.SLOT_DATA_CONFIG_SAVE);

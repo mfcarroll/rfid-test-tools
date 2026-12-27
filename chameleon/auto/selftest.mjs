@@ -2,6 +2,7 @@
 // 8c6c0c45, lf_tag_em_quick_status()): version 2, the quick-trim part, then the test records 0x51 to 0x5D.
 import assert from "node:assert/strict";
 import * as A from "./auto.js";
+import * as X from "./turns.js";
 
 const out = [];
 const u8 = (x) => out.push(x & 0xff);
@@ -91,4 +92,77 @@ assert.equal(
 );
 assert.equal(A.presetNick(4, 0xf7).endsWith(" auto2+x+f"), true);
 assert.equal(A.presetNick(4, 0xf6).endsWith(" quick+r+x+f-p"), true);
+
+// turns.js, this page's own module. auto.js above is the fsk2a-loop page's since 2026-12-26. The 5070 replies follow
+// lf_emu_visit_t in the test firmware (exp/lf-thin-fsk-printer-test, lf_emu_log.h).
+{
+  const u16 = (x) => [(x >> 8) & 0xff, x & 0xff];
+  const visit = (o) => [
+    ...u16(o.gap),
+    ...u16(o.ms),
+    o.mode,
+    o.flags,
+    ...u16(o.knew ?? 0),
+    ...[o.fields, o.stock, o.drive, o.looks, o.refused, 0],
+    ...u16(o.longest ?? 0),
+    ...u16(o.driveMs ?? 0),
+    ...u16(o.drivePpm ?? 0),
+    ...u16(o.look ?? 0),
+    ...u16(o.ripple ?? 0),
+  ];
+  const reply = (total, ...visits) =>
+    Uint8Array.from([1, ...u16(total), ...visits.flat()]);
+
+  assert.deepEqual(X.parseVisits(reply(0)), { total: 0, visits: [] });
+  const printer = {
+    ...{ gap: 0xffff, ms: 9950, mode: 4, flags: 0x80, fields: 8, stock: 8 },
+    ...{ drive: 4, looks: 5, refused: 1, longest: 1900, driveMs: 7600 },
+    ...{ drivePpm: 2070, look: 2071, ripple: 700 },
+  };
+  const missed = {
+    ...{ gap: 52, ms: 10100, mode: 4, flags: 1, knew: -12, fields: 30 },
+    ...{ stock: 30, drive: 0, looks: 0, refused: 0 },
+  };
+  const parsed = X.parseVisits(reply(14, visit(printer), visit(missed)));
+  assert.equal(parsed.total, 14);
+  assert.equal(
+    X.visitText(parsed.visits[0]),
+    "after sleep, lasted 9.9 s, drove the antenna 4×, 7.6 s in all, longest 1.9 s, at +2070 ppm, stock 8×, reader +2071 ppm, signal 700, 5 measurements, 1 refused, knew no reader, auto, growing turns",
+  );
+  assert.equal(
+    X.visitText(parsed.visits[1]),
+    "5.2 s after the one before, lasted 10.1 s, never drove the antenna, stock 30×, didn't measure the reader, 0 measurements, 0 refused, knew a reader at -12 ppm, auto",
+  );
+  assert.throws(() => X.parseVisits(Uint8Array.of(2, 0, 0)), /version 2/);
+  assert.throws(() => X.parseVisits(Uint8Array.of(1, 0, 1, 5)), /4 bytes/);
+
+  const options = X.parseOptions(Uint8Array.of(4, 0x81, 0xff, 0xee));
+  assert.deepEqual(options, { preset: X.AUTO_GROWING, learned: -18 });
+  assert.equal(X.parseOptions(Uint8Array.of(3, 0, 0, 5)).learned, null);
+  assert.deepEqual([...X.reqOptions(1, X.AUTO_GROWING)], [1, 4, 0x80, 0, 0]);
+  assert.deepEqual([...X.reqOptions(0, X.DRIVE)], [0, 3, 0, 0, 0]);
+  assert.equal(new Set(X.CHOICES.map(X.presetName)).size, X.CHOICES.length);
+  for (const p of X.CHOICES)
+    assert.ok(new TextEncoder().encode(X.presetNick(200, p)).length <= 32);
+
+  const text = X.report(
+    {
+      active: 1,
+      slots: [0, 1, 2].map((slot) => ({
+        slot,
+        lfType: slot === 2 ? 100 : 200,
+        preset: X.AUTO,
+        learned: slot ? 2070 : null,
+        ...(slot === 1 ? parsed : { total: 0, visits: [] }),
+      })),
+    },
+    "v1",
+  );
+  assert.match(
+    text,
+    /^CU firmware v1, active slot 2\nslot 1: HID Prox, auto, no reader learned, 0 visits\nslot 2:/,
+  );
+  assert.match(text, /\n  13\. after sleep.*\n  14\. 5\.2 s after/);
+  assert.ok(!text.includes("slot 3"));
+}
 console.log("auto selftest ok");
