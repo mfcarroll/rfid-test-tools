@@ -16,6 +16,7 @@ export const LEARNED = 0x01; // the slot has learned a reader
 const LATE_START = 0x02;
 const EARLY_START = 0x04;
 export const GROWING = 0x80; // auto's turns grow on from pulse to pulse
+export const LOAD = 0x40; // while the card drives the antenna, it also switches the load as stock does
 
 const MARK = 0x10000;
 /** @param {number} mode @param {number} [flags] */
@@ -30,23 +31,37 @@ export const TRIM = preset(2);
 export const DRIVE = preset(3);
 export const AUTO = preset(4);
 export const AUTO_GROWING = preset(4, GROWING);
+export const AUTO_GROWING_LOAD = preset(4, GROWING | LOAD);
+export const AUTO_LOAD = preset(4, LOAD);
+export const DRIVE_LOAD = preset(3, LOAD);
 
-export const CHOICES = [DRIVE, AUTO_GROWING, AUTO, STOCK, TRIM, DEFAULT];
+export const CHOICES = [
+  DRIVE,
+  AUTO_GROWING,
+  AUTO_GROWING_LOAD,
+  AUTO_LOAD,
+  AUTO,
+  DRIVE_LOAD,
+  STOCK,
+  TRIM,
+  DEFAULT,
+];
 const MODES = ["the card type's default", "stock", "trim", "drive", "auto"];
 
 export const presetName = (p) =>
   (MODES[modeOf(p)] ?? `mode ${modeOf(p)}`) +
   (flagsOf(p) & GROWING ? ", growing turns" : "") +
+  (flagsOf(p) & LOAD ? ", with load" : "") +
   (flagsOf(p) & LATE_START ? ", late start" : "") +
   (flagsOf(p) & EARLY_START ? ", early start" : "");
 // A slot nickname for a preset (the CU allows 32 bytes)
 export const presetNick = (lfType, p) =>
-  `${lfName(lfType)} ${modeOf(p) ? MODES[modeOf(p)] : "default"}${flagsOf(p) & GROWING ? " growing" : ""}`;
+  `${lfName(lfType)} ${modeOf(p) ? MODES[modeOf(p)] : "default"}${flagsOf(p) & GROWING ? " growing" : ""}${flagsOf(p) & LOAD ? " load" : ""}`;
 
 // The modes to compare, in slots 1 to n
 export const PLANS = {
-  3: [DRIVE, AUTO_GROWING, AUTO],
-  4: [DRIVE, AUTO_GROWING, AUTO, STOCK],
+  4: [DRIVE, AUTO_GROWING, AUTO_GROWING_LOAD, AUTO_LOAD],
+  5: [DRIVE, AUTO_GROWING, AUTO_GROWING_LOAD, AUTO_LOAD, AUTO],
 };
 
 // ---------------------------------------------------------------- the CU's replies

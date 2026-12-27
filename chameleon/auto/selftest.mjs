@@ -94,7 +94,7 @@ assert.equal(A.presetNick(4, 0xf7).endsWith(" auto2+x+f"), true);
 assert.equal(A.presetNick(4, 0xf6).endsWith(" quick+r+x+f-p"), true);
 
 // turns.js, this page's own module. auto.js above is the fsk2a-loop page's since 2026-12-26. The 5070 replies follow
-// lf_emu_visit_t in the test firmware (exp/lf-thin-fsk-printer-test, lf_emu_log.h).
+// lf_emu_visit_t in the test firmware (exp/lf-thin-fsk-printer-test-2, lf_emu_log.h).
 {
   const u16 = (x) => [(x >> 8) & 0xff, x & 0xff];
   const visit = (o) => [
