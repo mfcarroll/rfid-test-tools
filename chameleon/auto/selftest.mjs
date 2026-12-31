@@ -94,7 +94,7 @@ assert.equal(A.presetNick(4, 0xf7).endsWith(" auto2+x+f"), true);
 assert.equal(A.presetNick(4, 0xf6).endsWith(" quick+r+x+f-p"), true);
 
 // turns.js, this page's own module. auto.js above is the fsk2a-loop page's since 2026-12-26. The 5070 replies follow
-// lf_emu_visit_t in the test firmware (exp/lf-thin-fsk-printer-test-2, lf_emu_log.h).
+// lf_emu_visit_t in the test firmware (exp/lf-thin-fsk-printer-test-3, lf_emu_log.h).
 {
   const u16 = (x) => [(x >> 8) & 0xff, x & 0xff];
   const visit = (o) => [
@@ -141,6 +141,30 @@ assert.equal(A.presetNick(4, 0xf6).endsWith(" quick+r+x+f-p"), true);
   assert.equal(X.parseOptions(Uint8Array.of(3, 0, 0, 5)).learned, null);
   assert.deepEqual([...X.reqOptions(1, X.AUTO_GROWING)], [1, 4, 0x80, 0, 0]);
   assert.deepEqual([...X.reqOptions(0, X.DRIVE)], [0, 3, 0, 0, 0]);
+  assert.deepEqual(
+    [...X.reqOptions(3, X.DRIVE_LOAD_TRACK)],
+    [3, 3, 0x60, 0, 0],
+  );
+  assert.deepEqual([...X.reqOptions(4, X.AUTO_LOAD_TRACK)], [4, 4, 0x60, 0, 0]);
+  assert.equal(
+    X.parseOptions(Uint8Array.of(3, 0x61, 0, 9)).preset,
+    X.DRIVE_LOAD_TRACK,
+  );
+  assert.equal(
+    X.presetName(X.DRIVE_LOAD_TRACK),
+    "drive, with load, follows the phase",
+  );
+  assert.equal(
+    X.presetNick(200, X.AUTO_LOAD_TRACK),
+    "HID Prox auto load track",
+  );
+  assert.deepEqual(X.PLANS[5].map(X.presetName), [
+    "drive",
+    "auto, growing turns",
+    "auto, with load",
+    "drive, with load, follows the phase",
+    "auto, with load, follows the phase",
+  ]);
   assert.equal(new Set(X.CHOICES.map(X.presetName)).size, X.CHOICES.length);
   for (const p of X.CHOICES)
     assert.ok(new TextEncoder().encode(X.presetNick(200, p)).length <= 32);

@@ -1,5 +1,5 @@
 // The auto test: each slot's options (command 5062) and the record of its visits to a reader (command 5070, only in
-// this page's test firmware, fork branch exp/lf-thin-fsk-printer-test). No DOM, no Web Serial in here.
+// this page's test firmware, fork branch exp/lf-thin-fsk-printer-test-3). No DOM, no Web Serial in here.
 //
 // The page's shared code (../common/fsk-page.js) keeps a slot's mode in one number, its preset. Here that is the
 // slot's mode and flags, with a mark that keeps it apart from the presets of the older test firmwares.
@@ -17,6 +17,7 @@ const LATE_START = 0x02;
 const EARLY_START = 0x04;
 export const GROWING = 0x80; // auto's turns grow on from pulse to pulse
 export const LOAD = 0x40; // while the card drives the antenna, it also switches the load as stock does
+export const TRACK = 0x20; // with the load: the drive also follows the reader's phase
 
 const MARK = 0x10000;
 /** @param {number} mode @param {number} [flags] */
@@ -34,12 +35,16 @@ export const AUTO_GROWING = preset(4, GROWING);
 export const AUTO_GROWING_LOAD = preset(4, GROWING | LOAD);
 export const AUTO_LOAD = preset(4, LOAD);
 export const DRIVE_LOAD = preset(3, LOAD);
+export const DRIVE_LOAD_TRACK = preset(3, LOAD | TRACK);
+export const AUTO_LOAD_TRACK = preset(4, LOAD | TRACK);
 
 export const CHOICES = [
   DRIVE,
   AUTO_GROWING,
-  AUTO_GROWING_LOAD,
   AUTO_LOAD,
+  DRIVE_LOAD_TRACK,
+  AUTO_LOAD_TRACK,
+  AUTO_GROWING_LOAD,
   AUTO,
   DRIVE_LOAD,
   STOCK,
@@ -52,16 +57,17 @@ export const presetName = (p) =>
   (MODES[modeOf(p)] ?? `mode ${modeOf(p)}`) +
   (flagsOf(p) & GROWING ? ", growing turns" : "") +
   (flagsOf(p) & LOAD ? ", with load" : "") +
+  (flagsOf(p) & TRACK ? ", follows the phase" : "") +
   (flagsOf(p) & LATE_START ? ", late start" : "") +
   (flagsOf(p) & EARLY_START ? ", early start" : "");
 // A slot nickname for a preset (the CU allows 32 bytes)
 export const presetNick = (lfType, p) =>
-  `${lfName(lfType)} ${modeOf(p) ? MODES[modeOf(p)] : "default"}${flagsOf(p) & GROWING ? " growing" : ""}${flagsOf(p) & LOAD ? " load" : ""}`;
+  `${lfName(lfType)} ${modeOf(p) ? MODES[modeOf(p)] : "default"}${flagsOf(p) & GROWING ? " growing" : ""}${flagsOf(p) & LOAD ? " load" : ""}${flagsOf(p) & TRACK ? " track" : ""}`;
 
 // The modes to compare, in slots 1 to n
 export const PLANS = {
-  4: [DRIVE, AUTO_GROWING, AUTO_GROWING_LOAD, AUTO_LOAD],
-  5: [DRIVE, AUTO_GROWING, AUTO_GROWING_LOAD, AUTO_LOAD, AUTO],
+  5: [DRIVE, AUTO_GROWING, AUTO_LOAD, DRIVE_LOAD_TRACK, AUTO_LOAD_TRACK],
+  3: [DRIVE, AUTO_GROWING, AUTO_LOAD],
 };
 
 // ---------------------------------------------------------------- the CU's replies

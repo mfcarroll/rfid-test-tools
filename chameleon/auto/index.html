@@ -50,12 +50,13 @@
           <div id="setup">
             <h2 class="gap-top">Set up the slots</h2>
             <p class="note">
-              The page copies one HID Prox card into four slots and sets each
+              The page copies one HID Prox card into five slots and sets each
               slot's mode: slot 1 drives the antenna all the time, slot 2 is
-              auto with growing turns, slot 3 is the same with load, and slot 4
-              is auto with load. It also makes each slot forget the readers it
-              has learned, so all four start equal. A backup of every slot
-              downloads before anything changes.
+              auto with growing turns and slot 3 is auto with load. Slots 4 and
+              5 are the drive and auto, each with load and following the
+              reader's phase. It also makes each slot forget the readers it has
+              learned, so all five start equal. A backup of every slot downloads
+              before anything changes.
             </p>
             <div class="row gap-top">
               <label class="note"
@@ -76,8 +77,8 @@
             <details class="options">
               <summary>Choose the slots and modes</summary>
               <div class="row gap-top">
-                <button id="plan4">Recommended: 4 slots</button>
-                <button id="plan5">5 slots, with auto without load</button>
+                <button id="plan5">Recommended: 5 slots</button>
+                <button id="plan3">3 slots, without the last two</button>
               </div>
               <div class="tablewrap gap-top">
                 <table>
@@ -121,8 +122,8 @@
               orientation for every try. Mark the spot if you can.
             </li>
             <li>
-              Try the slots in this order: 1, 2, 3, 4, 4, 3, 2, 1. Then do the
-              same eight again. That gives each slot four tries.
+              Try the slots in this order: 1, 2, 3, 4, 5, 5, 4, 3, 2, 1. Then do
+              the same ten again. That gives each slot four tries.
             </li>
             <li>
               Change slots away from the reader, with short presses. A press
@@ -215,7 +216,7 @@
           <p class="note">
             The test firmware adds these modes for HID Prox, ioProx and Paradox
             cards, and records each try (<a
-              href="https://github.com/mfcarroll/ChameleonUltra/tree/exp/lf-thin-fsk-printer-test-2"
+              href="https://github.com/mfcarroll/ChameleonUltra/tree/exp/lf-thin-fsk-printer-test-3"
               >source</a
             >). Flashing keeps your slots and saved cards. The modes set by an
             older test firmware don't carry over, so set up the slots again.
@@ -251,7 +252,16 @@
             <b>with load</b>: while the CU drives its antenna, it also switches
             a load as stock does. If the reader restarts its field, the driven
             signal can cancel out at the reader, and the load's signal should
-            remain. This works close up. Further away it is untested.
+            remain. At a test reader, the load removed the weakest reads close
+            up. Further away the card read slightly less often than with the
+            drive alone.
+          </li>
+          <li>
+            <b>follows the phase</b> (only with load): while the CU drives its
+            antenna, it measures the reader's field many times a second and
+            shifts its own signal to stay in step with it. At a test reader this
+            gave the strongest signal at 12 mm. At 24 mm the measurement was too
+            weak, and the card read less often than with the drive alone.
           </li>
           <li>
             <b>stock</b>: the CU switches a load across its antenna, like a real
@@ -296,9 +306,10 @@
             Command 5062 reads and sets a slot's options: mode (0 the type's
             default, 1 stock, 2 trim, 3 drive, 4 auto), flags (<code>0x01</code>
             a reader is learned, <code>0x02</code> late start,
-            <code>0x04</code> early start, <code>0x40</code> with load and
-            <code>0x80</code> growing turns, both in this test firmware only)
-            and the learned reader in ppm.
+            <code>0x04</code> early start, <code>0x20</code> follows the phase,
+            <code>0x40</code> with load and <code>0x80</code> growing turns, the
+            last three in this test firmware only) and the learned reader in
+            ppm.
           </li>
           <li>
             Command 5070 is only in this test firmware. It reads a slot's last
@@ -326,7 +337,7 @@
     <script type="importmap">
       {
         "imports": {
-          "./turns.js": "./turns.js?v=3aca642ed1",
+          "./turns.js": "./turns.js?v=9a493bf92a",
           "../common/ble.js": "../common/ble.js?v=af8bf6900e",
           "../common/cu.js": "../common/cu.js?v=25333b7ec7",
           "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
@@ -339,6 +350,6 @@
         }
       }
     </script>
-    <script type="module" src="main.js?v=d214bd200b"></script>
+    <script type="module" src="main.js?v=5ab90bb0ca"></script>
   </body>
 </html>

@@ -24,10 +24,10 @@ const page = fskPage({
   device: X.device,
   firmware: {
     test: {
-      zip: "firmware/exp-lf-thin-fsk-printer-test-2-a378dccd-ultra-dfu-app.zip",
-      name: "test firmware (lf-thin-fsk-printer-test-2 a378dccd)",
-      version: "v2.3.0-441-ga378dcc",
-      time: "2026-12-27T21:02:38Z", // the commit time, in UTC
+      zip: "firmware/exp-lf-thin-fsk-printer-test-3-13fa56bf-ultra-dfu-app.zip",
+      name: "test firmware (lf-thin-fsk-printer-test-3 13fa56bf)",
+      version: "v2.3.0-444-g13fa56b",
+      time: "2026-12-27T23:59:34Z", // the commit time, in UTC
     },
     stock: {
       zip: "../common/firmware/stock-v2.3.0-ultra-dfu-app.zip",
@@ -36,7 +36,7 @@ const page = fskPage({
   },
   lacks: "isn't this page's test firmware",
   flashIt: "the test firmware",
-  plan: X.PLANS[4],
+  plan: X.PLANS[5],
   hasResults: (r) => r.slots.some((s) => s.fields),
   setMode,
   confirmModes: " and set their modes",
@@ -123,7 +123,7 @@ const page = fskPage({
 var shown; // the results on the page, for the saved report
 
 // The test plans: the modes to compare, in slots 1 to n.
-for (const n of [4, 5])
+for (const n of [5, 3])
   $(`plan${n}`).onclick = () => {
     page.plan.clear();
     X.PLANS[n].forEach((mode, i) => page.plan.set(i, mode));
