@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Test the CU Electra fixes</title>
+    <link rel="stylesheet" href="../../common/style.css?v=b061c139f7" />
+  </head>
+  <body>
+    <main id="app" data-state="connect">
+      <a class="back" href="../../">← RFID test tools</a>
+      <h1>Test the Chameleon Ultra Electra fixes</h1>
+      <p class="sub">
+        Test firmware that reads EM410x Electra tags in full and keeps an
+        Electra slot's type when a button copy fails. It is built on the current
+        upstream firmware. If you have a real Electra tag, a report from you
+        helps the maintainers decide on these fixes.
+      </p>
+
+      <div class="callout caution">
+        <p>
+          <b>This is unofficial test firmware.</b> Flashing it keeps the slots
+          and saved cards on your CU. To go back, flash stock v2.3.0 from "Other
+          firmware" below, or use "Flash latest FW via DFU" in the Chameleon
+          Ultra GUI. Going back may reset the device settings (animation,
+          buttons, Bluetooth pairing) to their defaults.
+        </p>
+      </div>
+
+      <section>
+        <h2>What's in it</h2>
+        <ul>
+          <li>
+            <a
+              href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/622"
+              >#622</a
+            >
+            reads the full 13-byte ID of an Electra tag. Without it, most reads
+            report a plain EM410x card and drop the last 8 bytes.
+          </li>
+          <li>
+            <a
+              href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/623"
+              >#623</a
+            >
+            keeps a slot set to Electra as Electra when a button copy finds no
+            tag. Without it, the slot turns into a plain EM410x slot.
+          </li>
+          <li>
+            <a
+              href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/572"
+              >#572</a
+            >
+            (by adrian-stepien) helps the EM410x reader recover after a bad
+            interval. It changes the same decoder as #622, and the two are meant
+            to land together.
+          </li>
+          <li>
+            <a
+              href="https://github.com/RfidResearchGroup/ChameleonUltra/pull/506"
+              >#506</a
+            >, already in upstream, pauses Bluetooth advertising while the CU
+            reads an LF tag.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Flash it</h2>
+        <p class="note">
+          Version <code>v2.3.0-183-g744a109</code> (2027-01-02 20:28 UTC):
+          upstream <code>main</code> at
+          <a
+            href="https://github.com/RfidResearchGroup/ChameleonUltra/commit/65b5e613e"
+            >65b5e613</a
+          >
+          plus #572, #622 and #623. Source:
+          <a
+            href="https://github.com/mfcarroll/ChameleonUltra/tree/test/electra-744a109d"
+            >test/electra-744a109d</a
+          >.
+        </p>
+        <p class="note" id="flashprep"></p>
+        <p class="note" id="flashneeds"></p>
+        <div class="row gap-top">
+          <label class="note">Flash the CU <span id="linkat"></span></label>
+        </div>
+        <div id="flash"></div>
+        <p class="note gap-top">
+          <b>Chameleon Lite:</b> the Lite doesn't have an LF reader, so these
+          tests need an Ultra.
+        </p>
+        <p class="note">
+          Each PR also has
+          <a
+            href="https://github.com/mfcarroll/rfid-test-tools/releases/tag/fw-electra-744a109d"
+            >its own build</a
+          >, and upstream <code>main</code> has one as a control. Use them if a
+          result doesn't pass, to see which change the fault comes from.
+          Download one, then flash it with "Flash a file…" under "Other
+          firmware".
+        </p>
+      </section>
+
+      <section>
+        <h2>Before you start</h2>
+        <ul>
+          <li>
+            Don't post your tag's ID. When you report, write "my tag" rather
+            than its number.
+          </li>
+          <li>
+            The tests use slot 8. If slot 8 holds a card you want to keep, use
+            another empty slot number in the commands.
+          </li>
+          <li>
+            Lay the tag flat on the CU's button side. The antenna is on that
+            side, not the LED side.
+          </li>
+          <li>
+            The tests use the CLI. The one from upstream or from the test branch
+            works:
+            <pre class="cmd">
+git clone -b test/electra-744a109d https://github.com/mfcarroll/ChameleonUltra
+cd ChameleonUltra/software
+uv run script/chameleon_cli_main.py</pre>
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>1. Read an Electra tag</h2>
+        <ol>
+          <li>Put your Electra tag on the CU.</li>
+          <li>Run <code>lf em 410x read</code> ten times.</li>
+          <li>
+            If you can, do it again with the CU connected over Bluetooth, or
+            with the CU app connected over Bluetooth while the CLI uses USB.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> every read prints <code>EM410X Electra:</code> and 26 hex
+          digits, the same each time. <b>Fail:</b> a read prints
+          <code>EM410X:</code> with 10 hex digits, prints a different ID, or
+          doesn't find the tag. <b>Report:</b> how many of the ten read in full,
+          over USB and over Bluetooth.
+        </p>
+      </section>
+
+      <section>
+        <h2>2. A plain EM410x tag still reads</h2>
+        <p class="note">
+          Any plain EM410x card or fob, such as a common 125 kHz keyfob. Run
+          <code>lf em 410x read</code> ten times.
+        </p>
+        <p class="note">
+          <b>Pass:</b> every read prints <code>EM410X:</code> and the same 10
+          hex digits. <b>Fail:</b> a read prints <code>EM410X Electra:</code> or
+          a different ID, or doesn't find the tag.
+        </p>
+      </section>
+
+      <section>
+        <h2>3. A failed button copy keeps the slot Electra</h2>
+        <p class="note">
+          This test needs only the CU, without a tag. It relies on a long press
+          of button A copying a card, which is the default. If you changed that
+          setting, set it back first.
+        </p>
+        <ol>
+          <li>
+            Run <code>hw slot change -s 8</code>, then
+            <code>hw slot type -t EM410X_ELECTRA</code>. If
+            <code>hw slot list</code> shows slot 8's LF side as disabled, run
+            <code>hw slot enable --lf</code>.
+          </li>
+          <li>
+            With no card near the CU, hold button A until the copy starts.
+          </li>
+          <li>When it finishes, run <code>hw slot list</code>.</li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> slot 8's LF side still says <code>EM410X Electra</code>.
+          <b>Fail:</b> it says <code>EM410X</code>.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. Copy an Electra tag with button A</h2>
+        <ol>
+          <li>Set up slot 8 as in test 3.</li>
+          <li>Put your Electra tag on the CU, and hold button A.</li>
+          <li>
+            Run <code>lf em 410x econfig -s 8</code>, and compare the ID with
+            what test 1 read.
+          </li>
+          <li>
+            If you can, hold the CU in slot 8 to the reader the tag opens.
+          </li>
+        </ol>
+        <p class="note">
+          <b>Pass:</b> the slot is still <code>EM410X Electra</code>, and its ID
+          has the same 26 hex digits as the tag. The reader accepts it.
+          <b>Fail:</b> the slot holds only 10 hex digits, or a different ID, or
+          the reader refuses the CU but accepts the tag.
+        </p>
+      </section>
+
+      <details class="fold" id="logbox">
+        <summary><h2>Log</h2></summary>
+        <pre id="log"></pre>
+      </details>
+      <footer id="footer"></footer>
+    </main>
+    <script type="importmap">
+      {
+        "imports": {
+          "../common/ble.js": "../common/ble.js?v=af8bf6900e",
+          "../common/cu.js": "../common/cu.js?v=25333b7ec7",
+          "../common/flash-ui.js": "../common/flash-ui.js?v=3844f87f78",
+          "../common/session.js": "../common/session.js?v=e837cc3972",
+          "../../common/page.js": "../../common/page.js?v=bb80f8e9d3",
+          "../../common/version.js": "../../common/version.js?v=dc0bc06847"
+        }
+      }
+    </script>
+    <script type="module" src="main.js?v=fab3ae86d9"></script>
+  </body>
+</html>
