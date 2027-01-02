@@ -28,6 +28,10 @@ firmware is built from branches of [mfcarroll/ChameleonUltra](https://github.com
 build also has a release here, tagged `fw-<branch>-<commit>`. The pages flash with
 [chameleon-ultra.js](https://github.com/taichunmin/chameleon-ultra.js) (MIT), loaded from jsDelivr.
 
+A CU with [PhreakByte's bootloader](https://github.com/nieldk/ChameleonUltra) flashes from these pages the same way,
+over USB or Bluetooth. A tester has flashed one over Bluetooth, but nobody has tried USB yet. Stock v2.3.0 puts back
+the stock firmware and leaves PhreakByte's bootloader in place.
+
 ## Versions
 
 Each page's footer gives the page's version, such as "Page 142 (55f9bc7, 2026-11-20 17:05 UTC)": the commit's number
