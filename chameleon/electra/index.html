@@ -134,8 +134,8 @@ uv run script/chameleon_cli_main.py</pre>
           <li>Put your Electra tag on the CU.</li>
           <li>Run <code>lf em 410x read</code> ten times.</li>
           <li>
-            If you can, do it again with the CU connected over Bluetooth, or
-            with the CU app connected over Bluetooth while the CLI uses USB.
+            If you can, connect the Chameleon app to the CU over Bluetooth, keep
+            the CLI on USB, and run the ten reads again.
           </li>
         </ol>
         <p class="note">
@@ -143,7 +143,7 @@ uv run script/chameleon_cli_main.py</pre>
           digits, the same each time. <b>Fail:</b> a read prints
           <code>EM410X:</code> with 10 hex digits, prints a different ID, or
           doesn't find the tag. <b>Report:</b> how many of the ten read in full,
-          over USB and over Bluetooth.
+          with the app connected and without it.
         </p>
       </section>
 
